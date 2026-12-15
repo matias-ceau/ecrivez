@@ -23,7 +23,9 @@ HINT_LIMIT = 600
 WAV_HEADER = 44
 ONLINE = "transcription en ligne"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_AUDIO_MODEL = "openai/gpt-6.3-astra"
+DEFAULT_AUDIO_MODEL = "google/gemini-4-hydrogen"
+# Google Vertex rejects this account (403); AI Studio flex is half the price of standard.
+DEFAULT_AUDIO_PROVIDERS = "google-ai-studio/flex,google-ai-studio"
 PART_SECONDS = 600
 INAUDIBLE = "[inaudible]"
 ONLINE_PROMPT = (
@@ -135,6 +137,14 @@ def _account(env: Mapping[str, str]) -> tuple[str, str]:
     return (env.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/"), env["OPENAI_API_KEY"]
 
 
+def providers(env: Mapping[str, str], model: str) -> list[str]:
+    """OpenRouter providers to try in order; none means OpenRouter picks."""
+    raw = env.get("ECRIVEZ_AUDIO_PROVIDERS")
+    if raw is None:
+        raw = DEFAULT_AUDIO_PROVIDERS if model == DEFAULT_AUDIO_MODEL else ""
+    return [name.strip() for name in raw.split(",") if name.strip()]
+
+
 def online_prompt(hint: str) -> str:
     return ONLINE_PROMPT + (f"\nTermes susceptibles d'apparaître : {hint}" if hint else "")
 
@@ -156,6 +166,8 @@ def transcribe_part(
         "reasoning": {"effort": "minimal"},
         "messages": [{"role": "user", "content": content}],
     }
+    if base == DEFAULT_BASE_URL and (order := providers(env, model)):
+        payload["provider"] = {"order": order, "allow_fallbacks": False}
     answer = post(f"{base}/chat/completions", key, payload)
     if "error" in answer or not answer.get("choices"):
         detail = (answer.get("error") or {}).get("message") or "réponse vide"
