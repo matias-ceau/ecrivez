@@ -157,7 +157,7 @@ def test_online_transcription_sends_each_part_as_base64_mp3_with_key_and_model(t
     url, key, payload = fake.posts[0]
     assert url == "https://example.test/api/v1/chat/completions"
     assert key == "sk-test"
-    assert payload["model"] == "google/gemini-4-hydrogen"
+    assert payload["model"] == "openai/gpt-6.3-astra"
     sound = payload["messages"][0]["content"][1]["input_audio"]
     assert sound == {"data": base64.b64encode(b"mp3-0").decode(), "format": "mp3"}
 
