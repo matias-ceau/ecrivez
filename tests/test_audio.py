@@ -157,7 +157,7 @@ def test_online_transcription_sends_each_part_as_base64_mp3_with_key_and_model(t
     url, key, payload = fake.posts[0]
     assert url == "https://example.test/api/v1/chat/completions"
     assert key == "sk-test"
-    assert payload["model"] == "openai/gpt-6.3-astra"
+    assert payload["model"] == "google/gemini-4-hydrogen"
     sound = payload["messages"][0]["content"][1]["input_audio"]
     assert sound == {"data": base64.b64encode(b"mp3-0").decode(), "format": "mp3"}
 
@@ -169,6 +169,40 @@ def test_online_model_and_lexicon_hint_are_configurable(tmp_path):
     payload = fake.posts[0][2]
     assert payload["model"] == "autre/modele"
     assert "craving, diazépam" in payload["messages"][0]["content"][0]["text"]
+
+
+OPENROUTER = {"OPENROUTER_API_KEY": "sk-or-test"}
+
+
+def test_default_model_is_routed_to_ai_studio_flex_then_standard_without_fallbacks(tmp_path):
+    fake = FakeOnline([_answer("x")])
+    transcribe(tmp_path / "a.flac", "", OPENROUTER, fake.run, fake.post)
+    provider = fake.posts[0][2]["provider"]
+    assert provider == {
+        "order": ["google-ai-studio/flex", "google-ai-studio"],
+        "allow_fallbacks": False,
+    }
+
+
+def test_provider_order_is_configurable_and_can_be_disabled(tmp_path):
+    fake = FakeOnline([_answer("x"), _answer("x")])
+    env = {**OPENROUTER, "ECRIVEZ_AUDIO_PROVIDERS": " a/b , c "}
+    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
+    assert fake.posts[0][2]["provider"]["order"] == ["a/b", "c"]
+    fake = FakeOnline([_answer("x")])
+    env = {**OPENROUTER, "ECRIVEZ_AUDIO_PROVIDERS": ""}
+    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
+    assert "provider" not in fake.posts[0][2]
+
+
+def test_another_model_or_server_gets_no_provider_routing(tmp_path):
+    fake = FakeOnline([_answer("x")])
+    env = {**OPENROUTER, "ECRIVEZ_AUDIO_MODEL": "openai/gpt-6.3-astra"}
+    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
+    assert "provider" not in fake.posts[0][2]
+    fake = FakeOnline([_answer("x")])
+    transcribe(tmp_path / "a.flac", "", ONLINE, fake.run, fake.post)
+    assert "provider" not in fake.posts[0][2]
 
 
 def test_inaudible_parts_count_as_nothing_heard(tmp_path):
