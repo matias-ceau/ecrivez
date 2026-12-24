@@ -155,3 +155,16 @@ def test_revise_goes_online_too(desk):
     revision = revise(desk, last, "remarque", FakeRun(""), ONLINE, post)
     assert revision == Revision("note corrigée", ["craving"], [])
     assert "=== REMARQUE DU MÉDECIN ===" in post.calls[0][2]["messages"][1]["content"]
+
+
+def test_online_draft_only_uses_providers_that_keep_nothing(desk):
+    post = FakePost(reply("note"))
+    draft(desk, "dictée", None, FakeRun(""), ONLINE, post)
+    assert post.calls[0][2]["provider"] == {"zdr": True, "data_collection": "deny"}
+
+
+def test_a_note_cut_before_its_end_is_refused(desk):
+    answer = reply("Motif : suivi. Traitement :")
+    answer["choices"][0]["finish_reason"] = "length"
+    with pytest.raises(ToolError, match="coupé"):
+        draft(desk, "dictée", None, FakeRun(""), ONLINE, FakePost(answer))

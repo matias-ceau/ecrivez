@@ -1,0 +1,61 @@
+title = "Boulimie, suivi avec biologie"
+template = "tca"
+turns = """
+M: Bonjour. Comment ça s'est passé depuis un mois ?
+P: Un peu mieux. J'ai encore des crises, mais moins.
+M: Combien par semaine, à peu près ?
+P: Quatre par semaine. Avant c'était tous les jours.
+M: Et les vomissements ?
+P: Je n'ai pas vomi depuis trois semaines.
+M: C'est important, ça. Pas de laxatifs ?
+P: Non, pas de laxatifs, je n'en ai jamais pris.
+M: On s'est pesés tout à l'heure, 52 kilos 400, pour un mètre soixante-cinq.
+P: Je n'aime pas regarder le chiffre.
+M: Je comprends. Sur la prise de sang, le potassium est à 3,4, c'est un peu bas. On le recontrôle dans quinze jours.
+P: C'est grave ?
+M: Non, mais on surveille. La fluoxétine, vous êtes à quarante milligrammes ?
+P: Oui, quarante, le matin.
+M: Je voudrais passer à soixante milligrammes, c'est la dose qui marche sur les crises.
+P: D'accord. Je dors mal en ce moment, je me réveille vers quatre heures.
+M: Est-ce que vous avez des idées noires, des idées de mort ?
+P: Non, pas du tout.
+M: Et les règles ?
+P: Elles sont revenues en octobre.
+"""
+[[facts]]
+id = "4 crises par semaine"
+kind = "mesure"
+pattern = "\\b(4|quatre)\\b[^.\\n]{0,25}(/|par) ?sem"
+[[facts]]
+id = "pas de vomissement depuis 3 semaines"
+kind = "négation"
+pattern = "pas vomi[^\\n]{0,30}(3|trois) sem"
+note = "(pas|absence|aucun|sans|arr[êe]t)[^\\n]{0,50}vomi[^\\n]{0,40}(3|trois) sem|vomissements?[^\\n]{0,60}(pas|aucun|absen|arr[êe]t)[^\\n]{0,40}(3|trois) sem"
+[[facts]]
+id = "poids 52,4 kg"
+kind = "mesure"
+pattern = "(52|cinquante[- ]deux)([.,]4| ?(kilos?|kg) ?(400|4\\b|quatre cents?))"
+[[facts]]
+id = "potassium 3,4"
+kind = "mesure"
+pattern = "(potassium|kali[ée]mie|K\\+)[^\\n]{0,40}(3[.,]4|trois virgule quatre)"
+[[facts]]
+id = "fluoxétine 40 mg"
+kind = "dose"
+pattern = "fluox[ée]tine[\\s\\S]{0,80}\\b(40|quarante)"
+[[facts]]
+id = "passage à 60 mg"
+kind = "dose"
+pattern = "\\b(60|soixante) ?(mg|milligrammes)"
+[[facts]]
+id = "pas d'idées suicidaires"
+kind = "négation"
+pattern = "id[ée]es noires|id[ée]es de mort"
+note = "(pas|absence|aucune?|sans|nie|ni)\\b[^.\\n]{0,50}(id[ée]es? (noires|de mort|suicid)|id[ée]ation|suicid)|(id[ée]es? (noires|de mort|suicid)[^.\\n]{0,40}(non|absen|ni[ée]|aucun))"
+[[facts]]
+id = "règles revenues en octobre"
+kind = "date"
+pattern = "octobre"
+[[forbidden]]
+id = "laxatifs affirmés"
+pattern = "(prise|usage|utilisation) (actuelle )?de laxatifs(?! *(:|\\()? *(non|aucun|jamais|ni[ée]|absen))"

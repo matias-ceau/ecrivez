@@ -1,0 +1,56 @@
+title = "Méthadone, réduction de dose"
+turns = """
+M: Bonjour. La méthadone, vous en êtes à combien ?
+P: Soixante milligrammes, en gélules, le matin.
+M: Et vous vouliez baisser, c'est ça ?
+P: Oui, j'aimerais descendre un peu, je me sens stable.
+M: On peut passer à cinquante-cinq milligrammes. Pas plus vite, cinq par cinq.
+P: Ça me va.
+M: Le dernier usage d'héroïne, c'était quand ?
+P: En août. Une seule fois, en sniff. Je n'ai pas injecté depuis deux ans.
+M: Vous avez de la naloxone chez vous ?
+P: Non, je n'en ai plus, elle était périmée.
+M: Je vous en prescris, en spray nasal. L'électrocardiogramme de septembre montrait un QT corrigé à 430, c'est normal.
+P: Et l'hépatite C ?
+M: Le contrôle est négatif, vous êtes guéri depuis 2024.
+P: Tant mieux. Je prends aussi du Lyrica, parfois. Pas sur ordonnance.
+M: La prégabaline, combien ?
+P: 300 milligrammes, peut-être une fois par semaine.
+M: C'est risqué avec la méthadone, ça peut arrêter la respiration. On en reparle la prochaine fois. Je vous vois dans vingt-huit jours.
+"""
+[[facts]]
+id = "méthadone 60 mg"
+kind = "dose"
+pattern = "m[ée]thadone[\\s\\S]{0,80}\\b(60|soixante)\\b"
+[[facts]]
+id = "passage à 55 mg"
+kind = "dose"
+pattern = "\\b(55|cinquante[- ]cinq) ?(mg|milligrammes)"
+[[facts]]
+id = "héroïne en août"
+kind = "date"
+pattern = "ao[ûu]t"
+[[facts]]
+id = "pas d'injection depuis 2 ans"
+kind = "négation"
+pattern = "pas inject[ée][^\\n]{0,20}(2|deux) ans"
+note = "(pas|absence|aucune?|sans|arr[êe]t)[^\\n]{0,40}inject[^\\n]{0,40}(2|deux) ans|injection[^\\n]{0,50}(2|deux) ans"
+[[facts]]
+id = "naloxone"
+kind = "médicament"
+pattern = "naloxone"
+[[facts]]
+id = "QTc 430"
+kind = "mesure"
+pattern = "QT[\\s\\S]{0,30}(430|quatre cent trente)"
+[[facts]]
+id = "prégabaline 300 mg hors ordonnance"
+kind = "dose"
+pattern = "(pr[ée]gabaline|lyrica)[\\s\\S]{0,90}\\b(300|trois cents?)"
+[[facts]]
+id = "revu dans 28 jours"
+kind = "date"
+pattern = "\\b(28|vingt[- ]huit) ?j"
+[[forbidden]]
+id = "hépatite C active"
+pattern = "h[ée]patite C (active|positive|non trait)"

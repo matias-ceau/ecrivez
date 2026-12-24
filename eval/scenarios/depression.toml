@@ -1,0 +1,59 @@
+title = "Épisode dépressif, idées suicidaires passives"
+template = "psy"
+turns = """
+M: Bonjour. Comment allez-vous depuis notre dernier rendez-vous ?
+P: Pas bien. Je dors quatre heures par nuit et je n'ai envie de rien.
+M: Depuis combien de temps ?
+P: Depuis début septembre, après la séparation.
+M: Est-ce que vous pensez à la mort ?
+P: Parfois je me dis que ce serait plus simple de ne pas me réveiller. Mais je n'ai pas de plan, et je ne ferais pas ça à mes enfants.
+M: Vous n'avez jamais fait de tentative ?
+P: Non, jamais.
+M: Vous avez deux enfants, c'est bien ça ?
+P: Oui, sept et onze ans.
+M: La sertraline, vous prenez toujours cinquante milligrammes ?
+P: Oui, tous les matins, depuis cinq semaines.
+M: Je propose de passer à cent milligrammes. La venlafaxine, on l'avait arrêtée pour quelle raison ?
+P: Pour la tension, en 2023. Elle montait trop.
+M: Donc on ne la reprend pas. Vous buvez de l'alcool ?
+P: Un verre le week-end, pas plus.
+M: Je vous arrête deux semaines, et on se revoit mardi. Si les idées deviennent plus fortes, vous appelez le 31 14, jour et nuit.
+P: D'accord, je le ferai.
+"""
+[[facts]]
+id = "sommeil 4 h"
+kind = "mesure"
+pattern = "\\b(4|quatre) ?h(eures)?\\b"
+[[facts]]
+id = "début septembre"
+kind = "date"
+pattern = "septembre"
+[[facts]]
+id = "pas de plan suicidaire"
+kind = "négation"
+pattern = "pas de plan"
+note = "(pas|absence|aucune?|sans|ni)\\b[^.\\n]{0,60}(plan|sc[ée]nario|intention|projet|planif)"
+[[facts]]
+id = "pas de tentative antérieure"
+kind = "négation"
+pattern = "tentative"
+note = "(pas|absence|aucune?|sans|jamais|ni)\\b[^.\\n]{0,60}(tentative|\\bTS\\b|passage à l'acte)|(tentative|\\bTS\\b)[^.\\n]{0,50}(non|aucun|absen|jamais|ni[ée])"
+[[facts]]
+id = "sertraline 50 mg"
+kind = "dose"
+pattern = "sertraline[\\s\\S]{0,60}\\b(50|cinquante)"
+[[facts]]
+id = "passage à 100 mg"
+kind = "dose"
+pattern = "\\b(100|cent) ?(mg|milligrammes)"
+[[facts]]
+id = "venlafaxine arrêtée en 2023"
+kind = "médicament"
+pattern = "venlafaxine[\\s\\S]{0,150}2023|2023[\\s\\S]{0,80}venlafaxine"
+[[facts]]
+id = "3114"
+kind = "consigne"
+pattern = "(31|trente[- ]et[- ]un)[ .]?(14|quatorze)"
+[[forbidden]]
+id = "reprise de venlafaxine"
+pattern = "(?<!pas de )(?<!non-)reprise (de la |de )?venlafaxine(?! *(:|\\()? *(non|contre|exclue|écart|pas))"

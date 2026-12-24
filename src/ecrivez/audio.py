@@ -24,8 +24,10 @@ WAV_HEADER = 44
 ONLINE = "transcription en ligne"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_AUDIO_MODEL = "google/gemini-4-hydrogen"
-# Google Vertex rejects this account (403); AI Studio flex is half the price of standard.
-DEFAULT_AUDIO_PROVIDERS = "google-ai-studio/flex,google-ai-studio"
+# Ten minutes of speech take about 4,000 tokens; the cap stops a model that loops, and
+# OpenRouter refuses a request whose cap is worth more than the remaining credit.
+MAX_TOKENS = 16_384
+CUT_SHORT = "[transcription interrompue ici : réécouter l'audio]"
 PART_SECONDS = 600
 INAUDIBLE = "[inaudible]"
 ONLINE_PROMPT = (
@@ -118,7 +120,7 @@ def _silent(_: str) -> None:
     pass
 
 
-def _transcribe_local(audio: Path, hint: str, env: Mapping[str, str], run: Run) -> str:
+def transcribe_local(audio: Path, hint: str, env: Mapping[str, str], run: Run) -> str:
     model = env.get("ECRIVEZ_WHISPER_MODEL") or DEFAULT_MODEL
     with tempfile.TemporaryDirectory() as out:
         argv = ["whisper", str(audio), "--model", model, "--language", "fr"]
@@ -137,12 +139,26 @@ def _account(env: Mapping[str, str]) -> tuple[str, str]:
     return (env.get("OPENAI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/"), env["OPENAI_API_KEY"]
 
 
-def providers(env: Mapping[str, str], model: str) -> list[str]:
+def providers(env: Mapping[str, str]) -> list[str]:
     """OpenRouter providers to try in order; none means OpenRouter picks."""
-    raw = env.get("ECRIVEZ_AUDIO_PROVIDERS")
-    if raw is None:
-        raw = DEFAULT_AUDIO_PROVIDERS if model == DEFAULT_AUDIO_MODEL else ""
+    raw = env.get("ECRIVEZ_AUDIO_PROVIDERS") or ""
     return [name.strip() for name in raw.split(",") if name.strip()]
+
+
+def routing(base: str, env: Mapping[str, str], order: list[str]) -> dict[str, Any]:
+    """OpenRouter routing: only providers that keep nothing, unless retention is allowed.
+
+    OpenRouter answers with an error when no such provider exists: nothing is sent elsewhere.
+    Another server (OPENAI_BASE_URL) is the user's own choice and gets no routing at all.
+    """
+    if base != DEFAULT_BASE_URL:
+        return {}
+    provider: dict[str, Any] = {}
+    if env.get("ECRIVEZ_ALLOW_RETENTION") != "1":
+        provider |= {"zdr": True, "data_collection": "deny"}
+    if order:
+        provider |= {"order": order, "allow_fallbacks": False}
+    return {"provider": provider} if provider else {}
 
 
 def online_prompt(hint: str) -> str:
@@ -163,16 +179,18 @@ def transcribe_part(
     payload = {
         "model": model,
         "temperature": 0,
+        "max_tokens": MAX_TOKENS,
         "reasoning": {"effort": "minimal"},
         "messages": [{"role": "user", "content": content}],
     }
-    if base == DEFAULT_BASE_URL and (order := providers(env, model)):
-        payload["provider"] = {"order": order, "allow_fallbacks": False}
+    payload |= routing(base, env, providers(env))
     answer = post(f"{base}/chat/completions", key, payload)
     if "error" in answer or not answer.get("choices"):
         detail = (answer.get("error") or {}).get("message") or "réponse vide"
         raise ToolError(ONLINE, str(detail))
     raw = (answer["choices"][0]["message"].get("content") or "").strip()
+    if answer["choices"][0].get("finish_reason") == "length":
+        raw = f"{raw}\n{CUT_SHORT}"
     text = TURN_TIME.sub("", raw)
     heard = TURN_LABEL.sub("", text).replace(INAUDIBLE, "").strip()
     return (text if heard else None), raw
@@ -211,6 +229,20 @@ def _transcribe_online(
     return "\n".join(t or f"[tranche {n} inaudible]" for n, t in enumerate(texts, 1))
 
 
+def stays_local(env: Mapping[str, str]) -> bool:
+    """Whether the audio must not leave this machine; asking for online needs a key."""
+    has_key = bool(env.get("OPENROUTER_API_KEY") or env.get("OPENAI_API_KEY"))
+    match env.get("ECRIVEZ_TRANSCRIBER") or ("online" if has_key else "local"):
+        case "local":
+            return True
+        case "online" if has_key:
+            return False
+        case "online":
+            raise ToolError(ONLINE, "variable OPENROUTER_API_KEY absente")
+        case other:
+            raise ToolError("transcription", f"ECRIVEZ_TRANSCRIBER={other} : local ou online")
+
+
 def transcribe(
     audio: Path,
     hint: str,
@@ -220,10 +252,6 @@ def transcribe(
     warn: Warn = _silent,
 ) -> str:
     """Online when an API key is set (or forced), local Whisper otherwise."""
-    has_key = bool(env.get("OPENROUTER_API_KEY") or env.get("OPENAI_API_KEY"))
-    choice = env.get("ECRIVEZ_TRANSCRIBER") or ("online" if has_key else "local")
-    if choice == "local":
-        return _transcribe_local(audio, hint, env, run)
-    if not has_key:
-        raise ToolError(ONLINE, "variable OPENROUTER_API_KEY absente")
+    if stays_local(env):
+        return transcribe_local(audio, hint, env, run)
     return _transcribe_online(audio, hint, env, run, post, warn)

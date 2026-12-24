@@ -170,7 +170,7 @@ class BrokenPart(Exception):
 TranscribePart = Callable[[Path, str], tuple[str | None, str]]
 
 
-def online_transcriber(
+def part_transcriber(
     hint: str, env: Mapping[str, str] = os.environ, run: Run = run_tool
 ) -> TranscribePart:
     prompt = audio.online_prompt(hint)
@@ -184,6 +184,9 @@ def online_transcriber(
                 raise BrokenPart(str(e)) from None
             if not mp3.exists() or mp3.stat().st_size == 0:
                 raise BrokenPart("audio vide")
+            if audio.stays_local(env):
+                text = audio.transcribe_local(mp3, hint, env, run)
+                return (text or None), text
             return audio.transcribe_part(mp3, prompt, previous, env)
 
     return transcribe

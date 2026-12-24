@@ -77,7 +77,8 @@ Le repo ne contient que le code et une trame TCA d'exemple vide.
 1. Enregistrement : `pw-record` (PipeWire), fichier WAV temporaire.
 2. Transcription : en ligne par défaut dès qu'une clé API est dans l'environnement
    (OpenRouter, modèle audio `google/gemini-4-hydrogen`, tranches de 10 minutes) ;
-   sinon Whisper en local. Le lexique sert d'amorce dans les deux cas.
+   sinon Whisper en local. Sur OpenRouter, seuls les fournisseurs qui ne conservent rien sont
+   acceptés ; s'il n'y en a pas, la requête échoue (détail : README, « Confidentialité »). Le lexique sert d'amorce dans les deux cas.
    En ligne, chaque prise de parole sort sur une ligne étiquetée par voix (`A : …`,
    `B : …`) ; détail dans `docs/superpowers/specs/2026-11-17-speakers.md`.
 3. Rédaction : `claude -p`, qui reçoit trame, exemples, lexique, règles et

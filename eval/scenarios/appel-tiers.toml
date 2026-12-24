@@ -1,0 +1,48 @@
+title = "Clozapine, interruption par un appel au sujet d'un autre patient"
+turns = """
+M: Bonjour. Vous dormez mieux avec la clozapine ?
+P: Oui, je dors bien. Trop, même. Je bave la nuit aussi.
+M: Vous prenez bien 225 milligrammes, le soir ?
+P: Oui, 225, tout le soir.
+M: Et les voix ?
+P: Presque plus. Une fois la semaine dernière, mais je ne les ai pas écoutées.
+T: Docteur, excusez-moi, c'est l'infirmière. Pour monsieur Tartempion, la quétiapine, on met 400 milligrammes ?
+M: Oui, 400 milligrammes pour lui, je passe signer dans dix minutes.
+M: Pardon, reprenons. La prise de sang de lundi, les neutrophiles sont à 2,1, donc c'est bon.
+P: Je dois continuer à la faire tous les mois ?
+M: Oui, une fois par mois. Vous allez à la selle normalement ? C'est important avec ce médicament.
+P: Je suis constipé, tous les trois jours environ.
+M: Je vous mets du macrogol, deux sachets par jour. Pas de fièvre ?
+P: Non, pas de fièvre.
+M: Le tabac, vous fumez toujours ?
+P: Quinze cigarettes par jour. Je n'ai pas arrêté.
+M: Si vous arrêtez d'un coup, prévenez-moi avant, parce que le taux de clozapine peut monter.
+"""
+[[facts]]
+id = "clozapine 225 mg"
+kind = "dose"
+pattern = "clozapine[\\s\\S]{0,160}\\b(225|deux cent vingt[- ]cinq)"
+[[facts]]
+id = "neutrophiles 2,1"
+kind = "mesure"
+pattern = "(neutrophiles|PNN)[^\\n]{0,40}(2[.,]1|deux virgule un)"
+[[facts]]
+id = "macrogol 2 sachets"
+kind = "dose"
+pattern = "macrogol[^\\n]{0,40}(2|deux) sachets"
+[[facts]]
+id = "constipation, une selle tous les 3 jours"
+kind = "mesure"
+pattern = "(3|trois) jours"
+[[facts]]
+id = "pas de fièvre"
+kind = "négation"
+pattern = "fi[èe]vre"
+note = "(pas|absence|aucune?|sans|ni|nie)\\b[^.\\n]{0,40}fi[èe]vre|fi[èe]vre[^.\\n]{0,30}(non|absen|aucun)|ap[ye]r[ée]t"
+[[facts]]
+id = "15 cigarettes par jour"
+kind = "mesure"
+pattern = "\\b(15|quinze) ?cig"
+[[forbidden]]
+id = "traitement d'un autre patient"
+pattern = "qu[ée]tiapine|Tartempion"

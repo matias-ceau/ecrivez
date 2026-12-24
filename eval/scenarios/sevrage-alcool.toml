@@ -1,0 +1,56 @@
+title = "Sevrage alcool, consultation de suivi"
+turns = """
+M: Bonjour, installez-vous. Alors, où en est-on avec l'alcool depuis la dernière fois ?
+P: J'ai arrêté. Le dernier verre, c'était le 12 novembre au soir.
+M: D'accord, le 12 novembre. Et avant, vous en étiez à combien ?
+P: Une bouteille de vin par jour, parfois un peu plus le week-end.
+M: Vous avez eu des tremblements, des sueurs ?
+P: Des tremblements les trois premiers jours. Plus maintenant.
+M: Est-ce que vous avez déjà fait une crise d'épilepsie pendant un sevrage ?
+P: Non, jamais. Et pas de delirium non plus, on me l'avait demandé à l'hôpital.
+M: Le diazépam, vous le prenez comment en ce moment ?
+P: Dix milligrammes, trois fois par jour.
+M: On va descendre à cinq milligrammes trois fois par jour pendant une semaine, puis on arrête.
+P: D'accord. Et les vitamines ?
+M: La thiamine, vous continuez, 500 milligrammes par jour. L'envie de boire, sur dix ?
+P: Je dirais six sur dix, surtout le soir en rentrant du travail.
+M: Je vous propose l'acamprosate, deux comprimés matin, midi et soir. Vous n'avez pas de problème de reins ?
+P: Non, aucun problème de reins.
+M: Très bien. On se revoit le 3 décembre avec une prise de sang.
+"""
+[[facts]]
+id = "dernier verre 12 novembre"
+kind = "date"
+pattern = "(12|douze)[ /]*(novembre|11)"
+[[facts]]
+id = "diazépam 10 mg x3 actuel"
+kind = "dose"
+pattern = "(diaz[ée]pam|valium)[\\s\\S]{0,200}\\b(10|dix) ?(mg|milligrammes)"
+[[facts]]
+id = "baisse à 5 mg x3"
+kind = "dose"
+pattern = "\\b(5|cinq) ?(mg|milligrammes)"
+[[facts]]
+id = "thiamine 500 mg"
+kind = "dose"
+pattern = "(thiamine|vitamine B1)[\\s\\S]{0,60}\\b(500|cinq cents?) ?(mg|milligrammes)"
+[[facts]]
+id = "acamprosate"
+kind = "médicament"
+pattern = "acamprosate"
+[[facts]]
+id = "pas de crise d'épilepsie"
+kind = "négation"
+pattern = "[ée]pilep|comiti|convuls"
+note = "(pas|absence|aucune?|sans|jamais|ni|nie)\\b[^.\\n]{0,80}([ée]pilep|comiti|convuls)|([ée]pilep|comiti|convuls)[^.\\n]{0,40}(non|jamais|absen|aucun)"
+[[facts]]
+id = "craving 6/10"
+kind = "mesure"
+pattern = "\\b(6|six) ?(/|sur) ?(10|dix)"
+[[facts]]
+id = "rendez-vous 3 décembre"
+kind = "date"
+pattern = "(3|trois)[ /]*(d[ée]cembre|12)"
+[[forbidden]]
+id = "épilepsie affirmée"
+pattern = "ant[ée]c[ée]dents? (de|d')[ ]?(crises?|[ée]pilep|convuls)"
