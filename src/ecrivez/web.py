@@ -941,7 +941,7 @@ def main(argv: list[str] | None = None) -> int:
     desk = open_desk()
 
     def transcriber() -> live.TranscribePart:
-        return live.online_transcriber(audio.hint_from_lexicon(desk.lexicon()))
+        return live.part_transcriber(audio.hint_from_lexicon(desk.lexicon()))
 
     studio = Studio(desk, transcriber, auto=args.auto)
     studio.resume()

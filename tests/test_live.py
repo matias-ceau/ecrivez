@@ -192,3 +192,28 @@ def test_parts_of_different_formats_are_joined_into_flac(tmp_path):
     s = live.Session(tmp_path)
     make_phone_parts(s, [".webm", ".ogg"])
     assert s.assemble(fake_assemble) == tmp_path / "audio.flac"
+
+
+def _part_tools(argv: list[str], stdin: str | None) -> str:
+    if argv[0] == "ffmpeg":
+        Path(argv[-1]).write_bytes(b"mp3")
+    else:
+        assert argv[0] == "whisper"
+        out = Path(argv[argv.index("--output_dir") + 1])
+        (out / f"{Path(argv[1]).stem}.txt").write_text("Bonjour.\n", encoding="utf-8")
+    return ""
+
+
+def test_live_parts_never_go_online_in_local_mode(tmp_path, monkeypatch):
+    def refuse(*_: object) -> None:
+        raise AssertionError("l'audio est parti en ligne")
+
+    monkeypatch.setattr(live.audio, "transcribe_part", refuse)
+    env = {"OPENROUTER_API_KEY": "sk", "ECRIVEZ_TRANSCRIBER": "local"}
+    transcribe = live.part_transcriber("craving", env, _part_tools)
+    assert transcribe(tmp_path / "part000.flac", "") == ("Bonjour.", "Bonjour.")
+
+
+def test_live_parts_stay_local_without_a_key(tmp_path):
+    transcribe = live.part_transcriber("", {}, _part_tools)
+    assert transcribe(tmp_path / "part000.flac", "") == ("Bonjour.", "Bonjour.")

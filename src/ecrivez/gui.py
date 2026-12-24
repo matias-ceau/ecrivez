@@ -84,7 +84,7 @@ class App:
 
     def _worker(self, session: live.Session, recording: threading.Event) -> live.Worker:
         hint = audio.hint_from_lexicon(self.desk.lexicon())
-        transcriber = live.online_transcriber(hint, self.env)
+        transcriber = live.part_transcriber(hint, self.env)
         worker = live.Worker(
             session, transcriber, lambda m: self.events.put((session, "info", m)), recording
         )

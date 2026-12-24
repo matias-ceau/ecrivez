@@ -5,7 +5,7 @@ une consultation, et on récupère une observation ou un compte rendu propre,
 selon ses propres trames. Une remarque suffit pour corriger, et elle est retenue.
 
 ```
-uv tool install -e .
+uv tool install git+https://github.com/matias-ceau/ecrivez@v0.1.0
 ecrivez
 ```
 
@@ -66,20 +66,47 @@ Privé, hors de ce repo : `$ECRIVEZ_DATA`, par défaut `~/.local/share/ecrivez/`
 
 `claude` (Claude Code, connecté à un abonnement), `ffmpeg`, `pw-record` (PipeWire), `wl-copy`.
 
+## Confidentialité
+
+ecrivez traite des consultations. Voici où va chaque donnée :
+
+| Étape | Où | Ce qui est imposé |
+|---|---|---|
+| Transcription en ligne | OpenRouter, puis le fournisseur du modèle | Chaque requête exige un fournisseur qui ne conserve rien et ne s'entraîne pas sur les données (`zdr`, `data_collection: deny`). S'il n'y en a aucun, la requête échoue et l'audio reste sur la machine. |
+| Transcription locale | la machine | Rien ne sort (`ECRIVEZ_TRANSCRIBER=local`). |
+| Rédaction par défaut | `claude -p` | La transcription part chez Anthropic, aux conditions de l'abonnement : ecrivez ne peut pas y imposer la non-conservation. |
+| Rédaction en ligne | OpenRouter (`ECRIVEZ_DRAFT_MODEL`) | Même exigence que la transcription en ligne. |
+| Envoi par mail | la commande de mail | La note part en clair par le service de mail choisi. |
+| Fichiers | `$ECRIVEZ_DATA` | Audio, transcriptions et notes restent là, non chiffrés par ecrivez, jusqu'à leur suppression à la main. |
+
+La non-conservation est un engagement des fournisseurs, pas une preuve, et ne vaut pas
+certification HDS. ecrivez est un outil personnel, pas un dispositif médical : l'accord du
+patient, le cadre légal et la relecture de chaque note restent à la charge du médecin.
+
+`ECRIVEZ_ALLOW_RETENTION=1` lève l'exigence, par exemple pour un essai sans patient. Un serveur choisi par
+`OPENAI_BASE_URL` reçoit l'audio sans cette exigence, qui est propre à OpenRouter.
+
 ## Transcription
 
 - En ligne dès que `OPENROUTER_API_KEY` est définie (à défaut, `OPENAI_API_KEY` avec
   `OPENAI_BASE_URL`) : l'audio est envoyé par tranches de 10 minutes, modèle
-  `ECRIVEZ_AUDIO_MODEL` (défaut `google/gemini-4-hydrogen`). Sur OpenRouter, fournisseurs
-  essayés dans l'ordre `ECRIVEZ_AUDIO_PROVIDERS` (défaut, pour le modèle par défaut
-  seulement : `google-ai-studio/flex,google-ai-studio` ; vide = choix d'OpenRouter).
+  `ECRIVEZ_AUDIO_MODEL` (défaut `google/gemini-4-hydrogen`). `ECRIVEZ_AUDIO_PROVIDERS` limite
+  les fournisseurs OpenRouter et fixe leur ordre ; l'exigence de confidentialité demeure.
 - Sinon, ou avec `ECRIVEZ_TRANSCRIBER=local` : commande `whisper` (openai-whisper),
-  modèle `ECRIVEZ_WHISPER_MODEL` (défaut `large-v3-turbo`).
+  modèle `ECRIVEZ_WHISPER_MODEL` (défaut `large-v3-turbo`). Les voix ne sont pas distinguées.
+  Ce réglage vaut aussi pour la fenêtre et la page téléphone.
 
 ## Rédaction
 
 Par `claude -p` (abonnement). Si `ECRIVEZ_DRAFT_MODEL` est définie (par exemple
 `anthropic/claude-opus-5.5`), la note est rédigée par ce modèle via le même compte en
 ligne que la transcription : utile là où `claude` ne s'installe pas.
+
+## Qualité mesurée
+
+Sur six consultations fictives lues par des voix de synthèse, le modèle par défaut retrouve
+46 faits sur 46 (doses, dates, mesures, négations), Whisper en local 41 sur 46. Les notes rédigées
+à partir de l'un comme de l'autre contiennent les 46 faits, sans erreur interdite. L'échantillon
+est petit et plus facile qu'une vraie consultation : [méthode, résultats et limites](eval/README.md).
 
 Voir [SPEC.md](SPEC.md).

@@ -114,10 +114,9 @@ def _online(
     except KeyError:
         raise ToolError(DRAFT_ONLINE, "variable OPENROUTER_API_KEY absente") from None
     messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
+    payload = {"model": model, "messages": messages, **audio.routing(base, env, [])}
     try:
-        answer = (post or audio.post_json)(
-            f"{base}/chat/completions", key, {"model": model, "messages": messages}
-        )
+        answer = (post or audio.post_json)(f"{base}/chat/completions", key, payload)
     except ToolError as e:
         raise ToolError(DRAFT_ONLINE, e.detail) from None
     if "error" in answer or not answer.get("choices"):
@@ -126,6 +125,8 @@ def _online(
     text = (answer["choices"][0]["message"].get("content") or "").strip()
     if not text:
         raise ToolError(DRAFT_ONLINE, "réponse vide")
+    if answer["choices"][0].get("finish_reason") == "length":
+        raise ToolError(DRAFT_ONLINE, "document coupé avant la fin")
     return text
 
 

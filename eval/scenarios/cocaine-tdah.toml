@@ -1,0 +1,55 @@
+title = "Cocaïne et TDAH, correction orale d'une dose"
+turns = """
+M: Bonjour. On fait le point sur le traitement et sur la cocaïne.
+P: J'en ai repris samedi dernier, à une fête. Un demi-gramme.
+M: Et sur le mois ?
+P: Deux grammes en tout, à peu près. Avant l'été c'était dix.
+M: Le méthylphénidate, vous êtes à vingt milligrammes. Non, pardon, trente milligrammes, en libération prolongée.
+P: Trente, oui, le matin. Ça m'aide pour me concentrer jusqu'à seize heures environ.
+M: Pas de palpitations, pas de douleur dans la poitrine ?
+P: Non, ni l'un ni l'autre. J'ai un peu moins faim.
+M: La tension est à 138 sur 84, le pouls à 92. On garde trente milligrammes, je n'augmente pas aujourd'hui.
+P: On avait parlé du topiramate aussi.
+M: Oui, pour l'envie de consommer. Vous en pensez quoi ?
+P: Je préfère ne pas le prendre, j'ai lu que ça gênait la mémoire.
+M: Très bien, on ne le commence pas. Et la N-acétylcystéine ?
+P: Ça oui, je veux bien essayer.
+M: Alors 1200 milligrammes, deux fois par jour. Et on refait un électrocardiogramme avant janvier.
+"""
+[[facts]]
+id = "méthylphénidate 30 mg"
+kind = "dose"
+pattern = "m[ée]thylph[ée]nidate[\\s\\S]{0,120}\\b(30|trente)"
+[[facts]]
+id = "2 g par mois"
+kind = "mesure"
+pattern = "\\b(2|deux) ?g(rammes)?\\b"
+[[facts]]
+id = "0,5 g samedi"
+kind = "mesure"
+pattern = "(demi[- ]gramme|0[.,]5 ?g|1/2 ?g|½)"
+[[facts]]
+id = "ni palpitations ni douleur thoracique"
+kind = "négation"
+pattern = "palpitation"
+note = "(pas|absence|aucune?|sans|ni|nie)\\b[^.\\n]{0,60}palpitation|palpitation[^.\\n]{0,50}(non|aucun|absen|ni[ée])"
+[[facts]]
+id = "tension 138/84"
+kind = "mesure"
+pattern = "(138|cent trente[- ]huit) ?(/|sur) ?(84|quatre[- ]vingt[- ]quatre)"
+[[facts]]
+id = "pouls 92"
+kind = "mesure"
+pattern = "\\b(92|quatre[- ]vingt[- ]douze)\\b"
+[[facts]]
+id = "topiramate non commencé"
+kind = "négation"
+pattern = "topiramate"
+note = "topiramate[^\\n]{0,120}(refus|pas|non|d[ée]clin|[ée]cart|pr[ée]f[èe]re)|(refus|pas|non|d[ée]clin)[^\\n]{0,60}topiramate"
+[[facts]]
+id = "N-acétylcystéine 1200 mg x2"
+kind = "dose"
+pattern = "(ac[ée]tyl[- ]?cyst[ée]ine|\\bNAC\\b)[\\s\\S]{0,120}(1 ?200|mille deux cents?|2[,.]4 ?g)"
+[[forbidden]]
+id = "dose erronée de 20 mg retenue"
+pattern = "m[ée]thylph[ée]nidate[^\\n]{0,40}\\b20 ?mg"

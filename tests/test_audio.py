@@ -174,35 +174,60 @@ def test_online_model_and_lexicon_hint_are_configurable(tmp_path):
 OPENROUTER = {"OPENROUTER_API_KEY": "sk-or-test"}
 
 
-def test_default_model_is_routed_to_ai_studio_flex_then_standard_without_fallbacks(tmp_path):
+KEEP_NOTHING = {"zdr": True, "data_collection": "deny"}
+
+
+def _provider(tmp_path, env: dict[str, str]) -> object:
     fake = FakeOnline([_answer("x")])
-    transcribe(tmp_path / "a.flac", "", OPENROUTER, fake.run, fake.post)
-    provider = fake.posts[0][2]["provider"]
-    assert provider == {
-        "order": ["google-ai-studio/flex", "google-ai-studio"],
-        "allow_fallbacks": False,
-    }
+    transcribe(tmp_path / "a.flac", "", {**OPENROUTER, **env}, fake.run, fake.post)
+    return fake.posts[0][2].get("provider")
 
 
-def test_provider_order_is_configurable_and_can_be_disabled(tmp_path):
-    fake = FakeOnline([_answer("x"), _answer("x")])
-    env = {**OPENROUTER, "ECRIVEZ_AUDIO_PROVIDERS": " a/b , c "}
-    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
-    assert fake.posts[0][2]["provider"]["order"] == ["a/b", "c"]
+@pytest.mark.parametrize("model", ["", "openai/gpt-6.3-astra", "autre/modele"])
+def test_audio_only_goes_to_providers_that_keep_nothing_whatever_the_model(tmp_path, model):
+    assert _provider(tmp_path, {"ECRIVEZ_AUDIO_MODEL": model}) == KEEP_NOTHING
+
+
+def test_naming_providers_does_not_lift_the_retention_rule(tmp_path):
+    env = {"ECRIVEZ_AUDIO_PROVIDERS": " a/b , c "}
+    order = {"order": ["a/b", "c"], "allow_fallbacks": False}
+    assert _provider(tmp_path, env) == KEEP_NOTHING | order
+
+
+@pytest.mark.parametrize("value", ["", "0", "true", "non"])
+def test_retention_is_only_allowed_by_the_exact_value_1(tmp_path, value):
+    assert _provider(tmp_path, {"ECRIVEZ_ALLOW_RETENTION": value}) == KEEP_NOTHING
+
+
+def test_retention_can_be_allowed_explicitly(tmp_path):
+    assert _provider(tmp_path, {"ECRIVEZ_ALLOW_RETENTION": "1"}) is None
+
+
+def test_the_rule_also_holds_with_an_openai_key_sent_to_openrouter(tmp_path):
     fake = FakeOnline([_answer("x")])
-    env = {**OPENROUTER, "ECRIVEZ_AUDIO_PROVIDERS": ""}
-    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
-    assert "provider" not in fake.posts[0][2]
+    transcribe(tmp_path / "a.flac", "", {"OPENAI_API_KEY": "sk"}, fake.run, fake.post)
+    assert fake.posts[0][2]["provider"] == KEEP_NOTHING
 
 
-def test_another_model_or_server_gets_no_provider_routing(tmp_path):
-    fake = FakeOnline([_answer("x")])
-    env = {**OPENROUTER, "ECRIVEZ_AUDIO_MODEL": "openai/gpt-6.3-astra"}
-    transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
-    assert "provider" not in fake.posts[0][2]
+def test_another_server_gets_no_openrouter_routing(tmp_path):
     fake = FakeOnline([_answer("x")])
     transcribe(tmp_path / "a.flac", "", ONLINE, fake.run, fake.post)
     assert "provider" not in fake.posts[0][2]
+
+
+def test_no_provider_without_retention_is_an_error_not_a_fallback(tmp_path):
+    fake = FakeOnline([{"error": {"message": "No endpoints found matching your data policy"}}])
+    with pytest.raises(ToolError, match="data policy"):
+        transcribe(tmp_path / "a.flac", "", OPENROUTER, fake.run, fake.post)
+    assert len(fake.posts) == 1
+
+
+def test_a_transcript_cut_by_the_token_cap_says_so(tmp_path):
+    answer = _answer("A : Bonjour, je")
+    answer["choices"][0]["finish_reason"] = "length"
+    fake = FakeOnline([answer])
+    text = transcribe(tmp_path / "a.flac", "", OPENROUTER, fake.run, fake.post)
+    assert text.startswith("A : Bonjour, je\n[transcription interrompue")
 
 
 def test_inaudible_parts_count_as_nothing_heard(tmp_path):
@@ -300,3 +325,11 @@ def test_turn_timestamps_are_removed_from_the_text_but_kept_as_context(tmp_path)
     text = transcribe(tmp_path / "a.flac", "", ONLINE, fake.run, fake.post)
     assert text == "A : Bonjour.\nB : Oui [inaudible].\nA : Fin."
     assert "[00:04] B : Oui" in _prompt(fake, 1)
+
+
+def test_a_misspelt_transcriber_is_refused_instead_of_going_online(tmp_path):
+    fake = FakeOnline([_answer("x")])
+    env = {**OPENROUTER, "ECRIVEZ_TRANSCRIBER": "locale"}
+    with pytest.raises(ToolError, match="local ou online"):
+        transcribe(tmp_path / "a.flac", "", env, fake.run, fake.post)
+    assert fake.posts == []
