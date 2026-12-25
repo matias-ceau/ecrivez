@@ -11,7 +11,7 @@ import tkinter as tk
 from collections.abc import Mapping
 from tkinter import messagebox, ttk
 
-from ecrivez import audio, live, mail, writer
+from ecrivez import audio, live, mail, numbers, writer
 from ecrivez.cli import _current_template, copy_to_clipboard
 from ecrivez.desk import Desk, open_desk
 from ecrivez.writer import ToolError
@@ -36,6 +36,7 @@ class App:
         self.workers: list[live.Worker] = []
         self.started = 0.0
         self.drafting = False
+        self.source = ""  # what the note on screen was drafted from
 
         root.title("Ecrivez")
         root.geometry("760x680")
@@ -69,6 +70,11 @@ class App:
         self.mail_button = ttk.Button(bottom, text="Envoyer par mail", command=self.send_mail)
         self.mail_button.pack(side="left")
         ttk.Button(bottom, text="Ouvrir le dossier", command=self.open_folder).pack(side="right")
+
+        self.doubts = tk.Label(
+            root, fg=RED, background=BG, justify="left", anchor="w", wraplength=720, padx=10
+        )
+        self.doubts.pack(side="bottom", fill="x")
 
         panes = ttk.PanedWindow(root, orient="vertical")
         panes.pack(fill="both", expand=True, padx=10, pady=6)
@@ -115,6 +121,7 @@ class App:
         self._worker(session, self.recording)
         self.transcript.delete("1.0", "end")
         self.note.delete("1.0", "end")
+        self.doubts.config(text="")
         self.button.config(text="■  Arrêter", fg=FG)
         self.set_status(f"Enregistrement… (dossier {session.folder})")
 
@@ -173,6 +180,7 @@ class App:
             self.draft_button.config(state="normal")
             self.note.delete("1.0", "end")
             self.note.insert("1.0", message)
+            self.doubts.config(text=numbers.warning(message, self.source))
             try:
                 copy_to_clipboard(message)
                 self.set_status("Note rédigée et copiée dans le presse-papiers.")
@@ -219,6 +227,7 @@ class App:
         template = None if self.template.get() == FREE else self.template.get()
         folder = self.session.folder
         self.drafting = True
+        self.source = source
         self.draft_button.config(state="disabled")
         self.set_status("Rédaction de la note…")
 
@@ -246,6 +255,8 @@ class App:
         if not text:
             self.set_status("Pas de note à envoyer.")
             return
+        if self.source:
+            text = numbers.with_warning(text, self.source)
         self.mail_button.config(state="disabled")
         self.set_status("Envoi du mail…")
 

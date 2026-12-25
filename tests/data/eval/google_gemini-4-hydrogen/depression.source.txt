@@ -1,0 +1,18 @@
+A : Bonjour, comment allez-vous depuis notre dernier rendez-vous ?
+B : Pas bien. Je dors 4 heures par nuit et je n'ai envie de rien.
+A : Depuis combien de temps ?
+B : Depuis début septembre, après la séparation.
+A : Est-ce que vous pensez à la mort ?
+B : Parfois, je me dis que ce serait plus simple de ne pas me réveiller. Mais je n'ai pas de plan, et je ne ferai pas ça à mes enfants.
+A : Vous n'avez jamais fait de tentative ?
+B : Non, jamais.
+A : Vous avez deux enfants, c'est bien ça ?
+B : Oui, 7 et 11 ans.
+A : La sertraline, vous prenez toujours 50 mg ?
+B : Oui, tous les matins, depuis 5 semaines.
+A : Je propose de passer à 100 mg. La venlafaxine, on l'avait arrêtée pour quelle raison ?
+B : Pour la tension, en 2023. Elle montait trop.
+A : Donc on ne la reprend pas. Vous buvez de l'alcool ?
+B : Un verre le week-end, pas plus.
+A : Je vous arrête deux semaines et on se revoit mardi. Si les idées deviennent plus fortes, vous appelez le 31 14, jour et nuit.
+B : D'accord, je le ferai.

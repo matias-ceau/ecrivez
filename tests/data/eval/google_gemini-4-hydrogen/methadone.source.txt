@@ -1,0 +1,17 @@
+A : Bonjour, la méthadone, vous en êtes à combien ?
+B : 60 mg en gélules le matin.
+A : Et vous vouliez baisser, c'est ça ?
+B : Oui, j'aimerais descendre un peu, je me sens stable.
+A : On peut passer à 55 mg, pas plus vite, 5 par 5.
+B : Ça me va.
+A : Le dernier usage d'héroïne, c'était quand ?
+B : En août, une seule fois en sniff. Je n'ai pas injecté depuis 2 ans.
+A : Vous avez de la naloxone chez vous ?
+B : Non, je n'en ai plus, elle était périmée.
+A : Je vous en prescris en spray nasal. L'électrocardiogramme de septembre montrait un QT corrigé à 430, c'est normal.
+B : Et l'hépatite C ?
+A : Le contrôle est négatif, vous êtes guérie depuis 2024.
+B : Tant mieux. Je prends aussi du Lyrica parfois, pas sur ordonnance.
+A : La prégabaline, combien ?
+B : 300 mg, peut-être une fois par semaine.
+A : C'est risqué avec la méthadone, ça peut arrêter la respiration. On en reparle la prochaine fois. Je vous vois dans 28 jours.

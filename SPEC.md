@@ -84,6 +84,8 @@ Le repo ne contient que le code et une trame TCA d'exemple vide.
    `B : …`) ; détail dans `docs/superpowers/specs/2026-11-17-speakers.md`.
 3. Rédaction : `claude -p`, qui reçoit trame, exemples, lexique, règles et
    transcription, corrige les erreurs de transcription d'après le contexte, puis rédige.
+   Les nombres et dates de la note absents de la source sont listés sous la note, sans la
+   modifier (`numbers.py`).
 4. Sortie : fichier `.txt` dans `sorties/`, terminal et presse-papiers (`wl-copy`).
 
 L'audio est toujours conservé : une consultation ne se refait pas. Il est écrit

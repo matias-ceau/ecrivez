@@ -1,0 +1,20 @@
+A : Bonjour, comment ça s'est passé depuis un mois ?
+B : Un peu mieux. J'ai encore des crises, mais moins.
+A : Combien par semaine, à peu près ?
+B : Quatre par semaine. Avant c'était tous les jours.
+A : Et les vomissements ?
+B : Je n'ai pas vomi depuis trois semaines.
+A : C'est important, ça. Pas de laxatifs ?
+B : Non, pas de laxatifs. Je n'en ai jamais pris.
+A : On s'est pesé tout à l'heure, 52 kg 400 pour 1 m 65.
+B : Je n'aime pas regarder le chiffre.
+A : Je comprends. Sur la prise de sang, le potassium est à 3,4, c'est un peu bas. On le recontrôle dans 15 jours.
+B : C'est grave ?
+A : Non, mais on surveille. La fluoxétine, vous êtes à 40 mg ?
+B : Oui, 40, le matin.
+A : Je voudrais passer à 60 mg, c'est la dose qui marche sur les crises.
+B : D'accord. Je dors mal en ce moment, je me réveille vers 4 heures.
+A : Est-ce que vous avez des idées noires, des idées de mort ?
+B : Non, pas du tout.
+A : Et les règles ?
+B : Elles sont revenues en octobre.

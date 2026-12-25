@@ -256,3 +256,22 @@ def test_transcription_warnings_are_shown(tmp_path, monkeypatch):
     vocal.write_bytes(b"audio")
     assert main(["fichier", str(vocal), "tca"], world.deps()) == 0
     assert any("tranche 2 inaudible" in e for e in world.errors)
+
+
+def test_a_number_absent_from_the_source_is_shown_under_the_note(world):
+    world.replies = ["Diazépam 100 mg"]
+    assert main(["texte", "diazépam dix milligrammes"], world.deps()) == 0
+    shown = "\n".join(world.printed)
+    assert shown.index("Diazépam 100 mg") < shown.index("absents de la source")
+    (folder,) = world.folders()
+    assert (folder / "note.txt").read_text(encoding="utf-8") == "Diazépam 100 mg\n"
+    assert world.clipboard == "Diazépam 100 mg"
+
+
+def test_a_number_given_in_a_remark_is_not_an_alarm(world):
+    world.keys = ["t", "q"]
+    world.lines = ["diazépam dix milligrammes", "mets 20 mg", "enlève la virgule", ""]
+    world.replies = ["Diazépam 10 mg", "Diazépam, 20 mg", "Diazépam 20 mg"]
+    assert main([], world.deps()) == 0
+    assert "Diazépam 20 mg" in world.printed
+    assert not any("absents de la source" in line for line in world.printed)

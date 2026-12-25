@@ -900,3 +900,29 @@ def test_the_offline_helper_is_served_only_with_the_code_and_marks_the_real_page
         assert r.headers["X-Ecrivez"] == "page"
     with urllib.request.urlopen(f"{server}/", timeout=5) as r:
         assert r.headers["X-Ecrivez"] is None
+
+
+# -- numbers the transcript does not hold ----------------------------------------------
+
+
+def test_a_wrong_number_is_on_the_page_and_under_the_mailed_note_not_in_it(kit):
+    note = "Diazépam 100 mg"
+    kit.draft = lambda desk, source, template: note
+    kit.automatic()
+    sid = record(kit, [(0, 0, b"ab")])
+    kit.studio.finish(sid)
+    kit.studio.settle(sid)
+    state = kit.studio.state(sid)
+    assert state["note"] == note
+    assert len(state["chiffres"]) == 1 and "100 mg" in state["chiffres"][0]
+    assert (kit.folder(sid) / "note.txt").read_text(encoding="utf-8") == note + "\n"
+    assert kit.mailed[0].startswith(note + "\n\n") and "absents de la source" in kit.mailed[0]
+    kit.studio.send_mail(sid)
+    assert kit.mailed[1] == kit.mailed[0]
+    page = Path(web.__file__).parent / "resources" / "web" / "index.html"
+    assert "s.chiffres" in page.read_text(encoding="utf-8")
+
+
+def test_no_note_no_number_to_check(kit):
+    sid = record(kit, [(0, 0, b"ab")])
+    assert kit.studio.state(sid)["chiffres"] == []

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import parse_qs, urlsplit
 
-from ecrivez import audio, live, mail, writer
+from ecrivez import audio, live, mail, numbers, writer
 from ecrivez.cli import _current_template
 from ecrivez.desk import Desk, UnknownTemplate, open_desk
 from ecrivez.writer import Run, ToolError, run_tool
@@ -440,6 +440,15 @@ class Studio:
         return path.read_text(encoding="utf-8").strip() if path.exists() else None
 
     @staticmethod
+    def _source(folder: Path) -> str:
+        path = folder / "source.txt"
+        return path.read_text(encoding="utf-8") if path.exists() else ""
+
+    def _to_mail(self, folder: Path, note: str) -> str:
+        source = self._source(folder)
+        return numbers.with_warning(note, source) if source else note
+
+    @staticmethod
     def _hour(moment: float | None) -> str | None:
         return f"{datetime.fromtimestamp(moment):%H:%M}" if moment else None
 
@@ -449,13 +458,15 @@ class Studio:
             meta = self._load(folder)
             session = live.Session(folder)
             running = self._running.get(sid)
+            note, source = self._note(folder), self._source(folder)
             return {
                 "id": sid,
                 "etat": self._etat(folder, meta),
                 "transcription": session.transcript(),
                 "tranches": len(session.parts()),
                 "transcrites": len(session.texts()),
-                "note": self._note(folder),
+                "note": note,
+                "chiffres": numbers.unsupported(note, source) if note and source else [],
                 "redaction": bool(running and running.drafting),
                 "auto": meta.get("auto") == "attente",
                 "envoye": self._hour(meta.get("envoye")),
@@ -563,7 +574,7 @@ class Studio:
             raise Refused(400, "Adresse mail invalide.")
         target = self._to(self._load(folder)) if to is None else to or None
         try:
-            self.send(note, to=target)
+            self.send(self._to_mail(folder, note), to=target)
         except ToolError as e:
             raise Refused(502, f"Envoi impossible : {e}") from None
         with self._mutex:
@@ -635,7 +646,7 @@ class Studio:
     def _mail(self, folder: Path, running: _Running, note: str, to: str | None) -> None:
         error = None
         try:
-            self.send(note, to=to)
+            self.send(self._to_mail(folder, note), to=to)
         except ToolError as e:
             error = f"Envoi automatique par mail impossible : {e}. La note est prête."
         with self._mutex:
