@@ -95,6 +95,13 @@ patient, le cadre légal et la relecture de chaque note restent à la charge du 
 - Sinon, ou avec `ECRIVEZ_TRANSCRIBER=local` : commande `whisper` (openai-whisper),
   modèle `ECRIVEZ_WHISPER_MODEL` (défaut `large-v3-turbo`). Les voix ne sont pas distinguées.
   Ce réglage vaut aussi pour la fenêtre et la page téléphone.
+- `ECRIVEZ_FALLBACK=local` : quand le service en ligne échoue trois fois de suite (crédit épuisé,
+  réseau coupé…), la tranche passe à Whisper, sur la machine. Les suivantes essaient d'abord en
+  ligne, une fois. Whisper ne tourne que pour une tranche à la fois, il est plus lent et ne
+  distingue pas les voix ; la page et la fenêtre indiquent le mode utilisé. Sans ce réglage,
+  la fenêtre et la page réessaient en ligne sans fin, et la commande `ecrivez` s'arrête en
+  gardant l'audio. Le secours ne couvre que la transcription : une note rédigée en ligne
+  (`ECRIVEZ_DRAFT_MODEL`) a toujours besoin de crédit.
 
 ## Rédaction
 

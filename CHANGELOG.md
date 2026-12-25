@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `ECRIVEZ_FALLBACK=local`: after three online failures in a row (no credit, no network), a part
+  is transcribed by Whisper on the machine. The page and the window say which mode was used.
+  Off by default.
+- Only one local Whisper runs at a time on a machine, across the terminal, window and phone page.
+- A Whisper that fails without an error code is reported and tried again; its part used to be
+  marked inaudible.
+- A connection cut in the middle of an answer is tried again like any other network failure.
+
 ## 0.1.0 (2026-12-24)
 
 First release.

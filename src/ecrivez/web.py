@@ -462,6 +462,8 @@ class Studio:
                 "envoye_a": meta.get("envoye_a") or None,
                 "erreur": meta.get("erreur"),
                 "message": running.message if running else "",
+                "mode": session.mode(),
+                "secours": bool(running and running.worker and running.worker.rescuing),
                 "panne": running.worker.trouble if running and running.worker else "",
             }
 

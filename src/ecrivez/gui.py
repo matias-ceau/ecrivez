@@ -84,10 +84,12 @@ class App:
 
     def _worker(self, session: live.Session, recording: threading.Event) -> live.Worker:
         hint = audio.hint_from_lexicon(self.desk.lexicon())
-        transcriber = live.part_transcriber(hint, self.env)
-        worker = live.Worker(
-            session, transcriber, lambda m: self.events.put((session, "info", m)), recording
-        )
+
+        def notify(message: str) -> None:
+            self.events.put((session, "info", message))
+
+        transcriber = live.part_transcriber(hint, self.env, warn=notify)
+        worker = live.Worker(session, transcriber, notify, recording)
         self.workers.append(worker)
         worker.start()
         return worker
@@ -191,7 +193,11 @@ class App:
         if message in ("tranche transcrite", "terminé", "tranche illisible ignorée"):
             self.show_transcript()
         if message == "terminé":
-            self.set_status(f"Transcription terminée. Audio et texte dans {self.session.folder}")
+            mode = self.session.mode()
+            how = f" ({mode})" if mode else ""
+            self.set_status(
+                f"Transcription terminée{how}. Audio et texte dans {self.session.folder}"
+            )
         elif message != "tranche transcrite" or not self.recording.is_set():
             self.set_status(message)
 
