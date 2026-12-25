@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from functools import partial
@@ -249,6 +250,16 @@ def test_only_one_whisper_runs_at_a_time(tmp_path):
     for t in threads:
         t.join()
     assert tools.whispers == 4 and most == 1
+
+
+def test_the_whisper_lock_never_follows_a_link(tmp_path, monkeypatch):
+    precious = tmp_path / "precious"
+    precious.write_text("contenu")
+    (tmp_path / f"ecrivez-whisper-{os.getuid()}.lock").symlink_to(precious)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    with pytest.raises(ToolError, match="verrou"):
+        audio.transcribe_local(tmp_path / "p.mp3", "", {}, Tools())
+    assert precious.read_text() == "contenu"
 
 
 # -- the terminal ------------------------------------------------------------------------

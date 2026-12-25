@@ -136,9 +136,17 @@ def _alone() -> Iterator[None]:
     folder = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
     if not folder.is_dir():
         folder = Path(tempfile.gettempdir())
-    with open(folder / f"ecrivez-whisper-{os.getuid()}.lock", "w") as lock:
+    # Never through a link: in a shared /tmp, anyone could have put one there.
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+    try:
+        lock = os.open(folder / f"ecrivez-whisper-{os.getuid()}.lock", flags, 0o600)
+    except OSError as e:
+        raise ToolError("whisper", f"verrou impossible ({e})") from None
+    try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
+    finally:
+        os.close(lock)
 
 
 def transcribe_local(audio: Path, hint: str, env: Mapping[str, str], run: Run) -> str:
