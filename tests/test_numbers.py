@@ -13,6 +13,14 @@ DATA = Path(__file__).parent / "data" / "eval"
 NOTES = sorted(DATA.glob("*/*.note.txt"))
 DOSE = re.compile(r"\b(\d+(?:,\d+)?) (mg|g|kg)\b")
 
+# Not a false alarm: Whisper heard "de comprimer", the model guessed "2 comprimés".
+# A guessed number, even a right one, must be read again by the doctor.
+GUESSED = {
+    "local_large-v3-turbo/sevrage-alcool.note.txt": [
+        "- Acamprosate : introduction à 2 comprimés matin, midi…"
+    ],
+}
+
 
 def pair(path: Path) -> tuple[str, str]:
     source = path.with_name(path.name.replace(".note.", ".source."))
@@ -25,7 +33,7 @@ def test_the_twelve_notes_of_the_evaluation_are_all_there():
 
 @pytest.mark.parametrize("path", NOTES, ids=lambda p: f"{p.parent.name}-{p.name.split('.')[0]}")
 def test_no_false_alarm_on_the_notes_of_the_evaluation(path):
-    assert numbers.unsupported(*pair(path)) == []
+    assert numbers.unsupported(*pair(path)) == GUESSED.get(f"{path.parent.name}/{path.name}", [])
 
 
 @pytest.mark.parametrize("path", NOTES, ids=lambda p: f"{p.parent.name}-{p.name.split('.')[0]}")
