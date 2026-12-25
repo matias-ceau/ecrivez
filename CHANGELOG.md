@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Audio that cannot be decoded is kept in the session's `illisible/` folder. It used to be deleted
+  when the session was assembled, although no other copy existed.
 - `ECRIVEZ_FALLBACK=local`: after three online failures in a row (no credit, no network), a part
   is transcribed by Whisper on the machine. The page and the window say which mode was used.
   Off by default.

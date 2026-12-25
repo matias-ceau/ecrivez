@@ -113,6 +113,32 @@ def test_a_part_cut_off_by_a_crash_is_skipped_not_retried_forever(tmp_path):
     assert live.BROKEN_PART in s.transcript()
 
 
+def test_audio_that_cannot_be_decoded_is_set_aside_never_deleted(tmp_path):
+    s = live.Session(tmp_path)
+    good, broken, empty = make_parts(s, 3)
+    broken.write_bytes(b"cut off by a crash")
+    empty.write_bytes(b"")
+
+    def transcribe(part: Path, previous: str):
+        if part != good:
+            raise live.BrokenPart("illisible")
+        return "A : ok", "A : ok"
+
+    run_worker(s, transcribe)
+    kept = tmp_path / live.UNREADABLE
+    assert [(p.name, p.read_bytes()) for p in kept.iterdir()] == [
+        ("part001.flac", b"cut off by a crash")
+    ]
+    assert not s.parts_dir.exists()
+
+
+def test_a_session_without_unreadable_audio_gets_no_extra_folder(tmp_path):
+    s = live.Session(tmp_path)
+    make_parts(s, 1)
+    run_worker(s, lambda part, previous: ("A : ok", "A : ok"))
+    assert not (tmp_path / live.UNREADABLE).exists()
+
+
 def test_failed_assembly_keeps_the_parts(tmp_path):
     s = live.Session(tmp_path)
     make_parts(s, 1)
