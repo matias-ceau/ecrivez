@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-25)
 
 - Audio that cannot be decoded is kept in the session's `illisible/` folder. It used to be deleted
   when the session was assembled, although no other copy existed.

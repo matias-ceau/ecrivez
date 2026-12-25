@@ -5,7 +5,7 @@ une consultation, et on récupère une observation ou un compte rendu propre,
 selon ses propres trames. Une remarque suffit pour corriger, et elle est retenue.
 
 ```
-uv tool install git+https://github.com/matias-ceau/ecrivez@v0.1.0
+uv tool install git+https://github.com/matias-ceau/ecrivez@v0.2.0
 ecrivez
 ```
 
