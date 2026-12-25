@@ -109,6 +109,14 @@ Par `claude -p` (abonnement). Si `ECRIVEZ_DRAFT_MODEL` est définie (par exemple
 `anthropic/claude-opus-5.5`), la note est rédigée par ce modèle via le même compte en
 ligne que la transcription : utile là où `claude` ne s'installe pas.
 
+## Contrôle des nombres
+
+Chaque nombre, mois ou jour de la semaine de la note est cherché dans la source (transcription,
+texte joint, remarques faites dans le terminal), en chiffres ou en lettres. Ceux qui n'y sont pas sont listés sous
+la note, à l'écran et dans le mail ; la note elle-même n'est pas modifiée, et « Copier » ne
+prend que la note. Le contrôle ne voit ni un nombre présent dans la source mais attribué au
+mauvais médicament, ni un nombre mal entendu dès la transcription.
+
 ## Qualité mesurée
 
 Sur six consultations fictives lues par des voix de synthèse, le modèle par défaut retrouve

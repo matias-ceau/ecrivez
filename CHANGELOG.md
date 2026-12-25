@@ -5,6 +5,8 @@
 - `ECRIVEZ_FALLBACK=local`: after three online failures in a row (no credit, no network), a part
   is transcribed by Whisper on the machine. The page and the window say which mode was used.
   Off by default.
+- Doses, dates and measures of a note that its source does not hold are listed under the note:
+  terminal, window, phone page and mail. The note itself is not changed.
 - Only one local Whisper runs at a time on a machine, across the terminal, window and phone page.
 - A Whisper that fails without an error code is reported and tried again; its part used to be
   marked inaudible.

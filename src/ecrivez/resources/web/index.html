@@ -74,6 +74,7 @@
 
 <h2>Note</h2>
 <div id="note" class="box" data-empty="Pas encore de note."></div>
+<div id="doubts" class="alert" hidden>À vérifier, nombres ou dates absents de la source :<ul></ul></div>
 <div class="row">
   <button id="copy">Copier</button>
   <button id="mail">Envoyer par mail</button>
@@ -354,6 +355,15 @@ function fillSessions(sessions) {
   if (!sessions.length) box.textContent = "Aucune séance aujourd'hui.";
 }
 
+function showDoubts(doubts) {            // under the note, never in it: "Copier" leaves them out
+  $("doubts").hidden = !doubts.length;
+  $("doubts").querySelector("ul").replaceChildren(...doubts.map(d => {
+    const item = document.createElement("li");
+    item.textContent = d;
+    return item;
+  }));
+}
+
 function render() {
   const mine = recording && recording.sid === sid;
   $("rec").className = recording ? "on" : "";
@@ -380,9 +390,11 @@ function render() {
     $("transcript").textContent = s.transcription;
     $("mode").textContent = s.mode ? `Mode : ${s.mode}` : "";
     $("note").textContent = s.note || "";
+    showDoubts(s.chiffres || []);
   } else {
     $("transcript").textContent = $("mode").textContent = "";
     $("note").textContent = "";
+    showDoubts([]);
   }
   if (locked) text = "Code d'accès redemandé. " + (recording ? "L'enregistrement continue ; arrêtez puis rouvrez la page, l'audio partira ensuite." : "");
   if (offline) text = "Maison injoignable. " + (recording ? "L'enregistrement continue et reste dans le téléphone."

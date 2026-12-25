@@ -1,0 +1,16 @@
+A : Bonjour. Vous dormez mieux avec la clozapine ?
+B : Oui, je dors bien. Trop, même. Je bave la nuit aussi.
+A : Vous prenez bien 225 milligrammes le soir ?
+B : Oui, 225, tous les soirs.
+A : Et les voix ?
+B : Presque plus. Une fois la semaine dernière, mais je ne les ai pas écoutées.
+C : Docteur, excusez-moi, c'est l'infirmière. Pour monsieur Tartempion, la quétiapine, on met 400 milligrammes ?
+A : Oui, 400 milligrammes pour lui. Je passe signer dans 10 minutes. Pardon, reprenons. La prise de sang de lundi, les neutrophiles sont à 2,1, donc c'est bon.
+B : Je dois continuer à la faire tous les mois ?
+A : Oui, une fois par mois. Vous allez à la selle normalement ? C'est important avec ce médicament.
+B : Je suis constipée, tous les trois jours environ.
+A : Je vous mets du macrogol, deux sachets par jour. Pas de fièvre ?
+B : Non, pas de fièvre.
+A : Le tabac, vous fumez toujours ?
+B : 15 cigarettes par jour. Je n'ai pas arrêté.
+A : Si vous arrêtez d'un coup, prévenez-moi avant, parce que le taux de clozapine peut monter.

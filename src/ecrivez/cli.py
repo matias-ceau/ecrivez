@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ecrivez import audio, writer
+from ecrivez import audio, numbers, writer
 from ecrivez.desk import Desk, UnknownTemplate, open_desk
 from ecrivez.writer import Run, ToolError, run_tool
 
@@ -99,11 +99,21 @@ class Deps:
     err: Callable[[str], None] = _stderr
 
 
-def _deliver(desk: Desk, source: str, note: str, template: str | None, folder: Path, d: Deps):
+def _deliver(
+    desk: Desk,
+    source: str,
+    note: str,
+    template: str | None,
+    folder: Path,
+    d: Deps,
+    remarks: tuple[str, ...] = (),
+) -> None:
     desk.save(source, note, template, folder)
     d.out(RULE)
     d.out(note)
     d.out(RULE)
+    if doubts := numbers.warning(note, "\n".join((source, *remarks))):
+        d.out(doubts)
     try:
         d.copy(note)
         copied = "Copié dans le presse-papiers. "
@@ -181,6 +191,7 @@ def _check(desk: Desk, template: str | None) -> None:
 
 
 def _feedback_loop(desk: Desk, d: Deps) -> None:
+    remarks: tuple[str, ...] = ()  # a number the doctor gives here is not an invention
     while True:
         try:
             remark = d.read("\nUne remarque ? (Entrée = c'est bon)\n> ").strip()
@@ -199,7 +210,8 @@ def _feedback_loop(desk: Desk, d: Deps) -> None:
             d.err("Correction vide, document inchangé.")
             continue
         desk.remember(revision.lexicon, revision.rules)
-        _deliver(desk, last.source, revision.note, last.template, last.dir, d)
+        remarks = (*remarks, remark)
+        _deliver(desk, last.source, revision.note, last.template, last.dir, d, remarks)
         for term in revision.lexicon:
             d.out(f"Retenu (lexique) : {term}")
         for rule in revision.rules:

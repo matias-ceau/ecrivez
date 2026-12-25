@@ -1,0 +1,17 @@
+A : Bonjour, installez-vous. Alors, où en est-on avec l'alcool depuis la dernière fois ?
+B : J'ai arrêté. Le dernier verre, c'était le 12 novembre au soir.
+A : D'accord, le 12 novembre. Et avant, vous en étiez à combien ?
+B : Une bouteille de vin par jour, parfois un peu plus le week-end.
+A : Vous avez eu des tremblements, des sueurs ?
+B : Des tremblements les trois premiers jours, plus maintenant.
+A : Est-ce que vous avez déjà fait une crise d'épilepsie pendant un sevrage ?
+B : Non, jamais. Et pas de délirium non plus, on me l'avait demandé à l'hôpital.
+A : Le diazépam, vous le prenez comment en ce moment ?
+B : 10 mg, trois fois par jour.
+A : On va descendre à 5 mg trois fois par jour pendant une semaine, puis on arrête.
+B : D'accord. Et les vitamines ?
+A : La thiamine, vous continuez, 500 mg par jour. L'envie de boire, sur 10 ?
+B : Je dirais 6 sur 10, surtout le soir en rentrant du travail.
+A : Je vous propose l'acamprosate, deux comprimés matin, midi et soir. Vous n'avez pas de problème de rein ?
+B : Non, aucun problème de rein.
+A : Très bien, on se revoit le 3 décembre avec une prise de sang.
