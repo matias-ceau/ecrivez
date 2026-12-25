@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import re
@@ -12,7 +13,8 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +42,12 @@ ONLINE_PROMPT = (
     f"Si rien n'est audible, réponds exactement : {INAUDIBLE}"
 )
 CONTEXT_LINES = 8
+FALLBACK = "secours local"
+FALLBACK_TRIES = 3  # online failures in a row before a part goes to the local Whisper
+FALLBACK_PAUSE = 5.0
+MODE_ONLINE = "en ligne"
+MODE_LOCAL = "local"
+MODE_FALLBACK = "secours"
 TURN_LABEL = re.compile(r"^[A-Z] ?:", re.MULTILINE)
 TURN_TIME = re.compile(r"^\[\d{1,2}:\d{2}(?::\d{2})?\]\s*", re.MULTILINE)
 CONTINUATION = (
@@ -108,7 +116,7 @@ def post_json(url: str, key: str, payload: dict[str, Any]) -> dict[str, Any]:
             return json.load(e)
         except ValueError:
             raise ToolError(ONLINE, f"erreur HTTP {e.code}") from None
-    except (urllib.error.URLError, TimeoutError, ValueError) as e:
+    except (OSError, http.client.HTTPException, ValueError) as e:
         raise ToolError(ONLINE, f"service injoignable ({e})") from None
 
 
@@ -120,6 +128,27 @@ def _silent(_: str) -> None:
     pass
 
 
+@contextmanager
+def _alone() -> Iterator[None]:
+    """One Whisper at a time on this machine: each fills several GB. Others wait their turn."""
+    import fcntl
+
+    folder = Path(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir())
+    if not folder.is_dir():
+        folder = Path(tempfile.gettempdir())
+    # Never through a link: in a shared /tmp, anyone could have put one there.
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+    try:
+        lock = os.open(folder / f"ecrivez-whisper-{os.getuid()}.lock", flags, 0o600)
+    except OSError as e:
+        raise ToolError("whisper", f"verrou impossible ({e})") from None
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(lock)
+
+
 def transcribe_local(audio: Path, hint: str, env: Mapping[str, str], run: Run) -> str:
     model = env.get("ECRIVEZ_WHISPER_MODEL") or DEFAULT_MODEL
     with tempfile.TemporaryDirectory() as out:
@@ -127,9 +156,12 @@ def transcribe_local(audio: Path, hint: str, env: Mapping[str, str], run: Run) -
         argv += ["--output_format", "txt", "--output_dir", out, "--verbose", "False"]
         if hint:
             argv += ["--initial_prompt", hint]
-        run(argv, None)
+        with _alone():
+            run(argv, None)
         result = Path(out) / f"{audio.stem}.txt"
-        return result.read_text(encoding="utf-8").strip() if result.exists() else ""
+        if not result.exists():  # it exits with 0 even when it gives up on a file
+            raise ToolError("whisper", "aucun texte produit (mémoire insuffisante ?)")
+        return result.read_text(encoding="utf-8").strip()
 
 
 def _account(env: Mapping[str, str]) -> tuple[str, str]:
@@ -205,10 +237,76 @@ def to_mp3(src: Path, dest: Path, run: Run = run_tool) -> None:
     run([*argv, "-ac", "1", "-ar", "16000", "-b:a", "48k", str(dest)], None)
 
 
+class Transcriber:
+    """One mp3 part after another, online or local, as the settings say.
+
+    With ECRIVEZ_FALLBACK=local, a part that fails after FALLBACK_TRIES failures in a row goes
+    to the local Whisper. Later parts try online once first, so a refilled account is noticed.
+    """
+
+    def __init__(
+        self,
+        hint: str,
+        env: Mapping[str, str],
+        run: Run = run_tool,
+        post: Post = post_json,
+        warn: Warn = _silent,
+    ) -> None:
+        self.hint = hint
+        self.env = env
+        self.run = run
+        self.post = post
+        self.warn = warn
+        self.failures = 0
+        self.mode = ""  # how the last part was transcribed
+        self.rescuing = False
+
+    def __call__(self, part: Path, previous: str) -> tuple[str | None, str]:
+        if stays_local(self.env):
+            text = transcribe_local(part, self.hint, self.env, self.run)
+            self.mode = MODE_LOCAL
+            return (text or None), text
+        rescue = falls_back(self.env)
+        try:
+            prompt = online_prompt(self.hint)
+            heard = transcribe_part(part, prompt, previous, self.env, self.post)
+        except ToolError as e:
+            self.failures += 1
+            if not rescue or self.failures < FALLBACK_TRIES:
+                raise
+            return self._rescue(part, e)
+        self.failures = 0
+        self.mode = MODE_ONLINE
+        return heard
+
+    def _rescue(self, part: Path, reason: ToolError) -> tuple[str | None, str]:
+        self.warn(f"{FALLBACK} : Whisper prend le relais, plus lent ({reason})")
+        self.rescuing = True
+        try:
+            text = transcribe_local(part, self.hint, self.env, self.run)
+        except ToolError as e:
+            raise ToolError(FALLBACK, f"{e} ; {reason}") from None
+        finally:
+            self.rescuing = False
+        self.mode = MODE_FALLBACK
+        return (text or None), ""  # no raw answer: Whisper has no voice letters to carry over
+
+
+def _insist(transcriber: Transcriber, part: Path, previous: str) -> tuple[str | None, str]:
+    """Without the fallback, the first failure is final: the doctor is waiting at the terminal."""
+    tries = FALLBACK_TRIES if falls_back(transcriber.env) else 1
+    for _ in range(tries - 1):
+        try:
+            return transcriber(part, previous)
+        except ToolError:
+            time.sleep(FALLBACK_PAUSE)
+    return transcriber(part, previous)
+
+
 def _transcribe_online(
     audio: Path, hint: str, env: Mapping[str, str], run: Run, post: Post, warn: Warn
 ) -> str:
-    prompt = online_prompt(hint)
+    transcriber = Transcriber(hint, env, run, post, lambda m: warn(f"  Attention : {m}"))
     texts: list[str | None] = []
     previous = ""
     with tempfile.TemporaryDirectory() as tmp:
@@ -217,9 +315,9 @@ def _transcribe_online(
         argv += ["-f", "segment", "-segment_time", str(PART_SECONDS), f"{tmp}/part%03d.mp3"]
         run(argv, None)
         for part in sorted(Path(tmp).glob("part*.mp3")):
-            text, raw = transcribe_part(part, prompt, previous, env, post)
+            text, raw = _insist(transcriber, part, previous)
             texts.append(text)
-            if text is not None:
+            if text is not None and raw:
                 previous = context_of(raw)
     if not any(texts):
         return ""
@@ -241,6 +339,16 @@ def stays_local(env: Mapping[str, str]) -> bool:
             raise ToolError(ONLINE, "variable OPENROUTER_API_KEY absente")
         case other:
             raise ToolError("transcription", f"ECRIVEZ_TRANSCRIBER={other} : local ou online")
+
+
+def falls_back(env: Mapping[str, str]) -> bool:
+    match env.get("ECRIVEZ_FALLBACK") or "":
+        case "":
+            return False
+        case "local":
+            return True
+        case other:
+            raise ToolError("transcription", f"ECRIVEZ_FALLBACK={other} : local, ou rien")
 
 
 def transcribe(

@@ -67,6 +67,7 @@
 <textarea id="text" placeholder="Collé depuis le logiciel de l'hôpital (facultatif)"></textarea>
 
 <h2>Transcription</h2>
+<div id="mode" class="tag"></div>
 <div id="transcript" class="box" data-empty="Elle se remplit par tranches pendant la séance."></div>
 
 <div class="row"><button id="draft">Rédiger la note</button></div>
@@ -361,9 +362,12 @@ function render() {
   let text = "Prêt.";
   if (s) {
     const progress = s.tranches ? ` · ${s.transcrites}/${s.tranches} tranches transcrites` : "";
-    if (s.etat === "enregistrement") text = (mine ? "Enregistrement en cours" : "Séance ouverte, enregistrée ailleurs ou interrompue") + progress;
+    if (s.etat === "enregistrement") text = (mine ? "Enregistrement en cours" : "Séance ouverte, enregistrée ailleurs ou interrompue") + progress
+      + (s.secours ? " · Whisper en secours, plus lent" : "");
     else if (s.etat === "pause") text = "En pause : plus rien reçu du téléphone. Ce qui est arrivé est transcrit.";
-    else if (s.etat === "transcription") text = s.panne
+    else if (s.etat === "transcription") text = s.secours
+      ? "En ligne impossible : Whisper transcrit sur l'ordinateur, plus lentement" + progress
+      : s.panne
       ? `Transcription bloquée, nouvel essai tout seul. L'audio est gardé. Raison : ${s.panne}`
       : "Transcription" + progress;
     else if (s.etat === "terminee") {
@@ -374,9 +378,10 @@ function render() {
     if (s.redaction) text = "Rédaction de la note…";
     if (s.erreur) text = s.erreur;
     $("transcript").textContent = s.transcription;
+    $("mode").textContent = s.mode ? `Mode : ${s.mode}` : "";
     $("note").textContent = s.note || "";
   } else {
-    $("transcript").textContent = "";
+    $("transcript").textContent = $("mode").textContent = "";
     $("note").textContent = "";
   }
   if (locked) text = "Code d'accès redemandé. " + (recording ? "L'enregistrement continue ; arrêtez puis rouvrez la page, l'audio partira ensuite." : "");
@@ -384,7 +389,7 @@ function render() {
     : queued ? "L'enregistrement est gardé dans le téléphone : rouvrez cette page quand la maison est joignable, il partira tout seul." : "");
   const status = $("status");
   status.textContent = alertText || text;
-  status.className = alertText || (s && (s.erreur || s.panne)) || offline || locked ? "alert" : "";
+  status.className = alertText || (s && (s.erreur || (s.panne && !s.secours))) || offline || locked ? "alert" : "";
   const open = s && (s.etat === "enregistrement" || s.etat === "pause") && !mine;
   $("close").hidden = !open;
   $("draft").disabled = !sid && !$("text").value.trim() || !!recording || !!(s && s.redaction);

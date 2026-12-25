@@ -7,6 +7,7 @@ picked up again (transcription then assembly) the next time it is opened.
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import subprocess
@@ -24,6 +25,7 @@ PART_SECONDS = 120
 PARTS = "parts"
 PART_SUFFIXES = (".flac", ".webm", ".ogg", ".m4a")
 TRANSCRIPT = "transcription.txt"
+MODES = "modes.json"
 INAUDIBLE_PART = "[tranche inaudible]"
 BROKEN_PART = "[tranche illisible : enregistrement interrompu]"
 RETRY_SECONDS = 15.0
@@ -82,8 +84,33 @@ class Session:
                 return ctx.read_text(encoding="utf-8")
         return ""
 
-    def store(self, part: Path, text: str | None, raw: str, empty: str = INAUDIBLE_PART) -> None:
-        if text is not None:
+    def _modes(self) -> dict[str, str]:
+        try:
+            return json.loads((self.folder / MODES).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def mode(self) -> str:
+        """How the session was transcribed, for the doctor; empty when nothing is known."""
+        used = list(self._modes().values())
+        if rescued := used.count(audio.MODE_FALLBACK):
+            parts = f"{rescued} tranche{'s' if rescued > 1 else ''} sur {len(used)}"
+            return f"{audio.FALLBACK} (Whisper) pour {parts} : voix non distinguées, à relire"
+        if audio.MODE_LOCAL in used:
+            return "en local (Whisper), voix non distinguées"
+        return "en ligne" if used else ""
+
+    def store(
+        self,
+        part: Path,
+        text: str | None,
+        raw: str,
+        empty: str = INAUDIBLE_PART,
+        mode: str = "",
+    ) -> None:
+        if mode:  # kept outside the parts, which are dropped once assembled
+            _write_atomic(self.folder / MODES, json.dumps({**self._modes(), part.stem: mode}))
+        if text is not None and raw:
             _write_atomic(part.with_suffix(".ctx"), audio.context_of(raw))
         _write_atomic(part.with_suffix(".txt"), (text or empty) + "\n")
         _write_atomic(self.folder / TRANSCRIPT, self.transcript() + "\n")
@@ -170,26 +197,32 @@ class BrokenPart(Exception):
 TranscribePart = Callable[[Path, str], tuple[str | None, str]]
 
 
-def part_transcriber(
-    hint: str, env: Mapping[str, str] = os.environ, run: Run = run_tool
-) -> TranscribePart:
-    prompt = audio.online_prompt(hint)
+class PartTranscriber:
+    """A recorded part, converted then given to `audio.Transcriber`."""
 
-    def transcribe(part: Path, previous: str) -> tuple[str | None, str]:
+    def __init__(self, transcriber: audio.Transcriber) -> None:
+        self.inner = transcriber
+
+    def __call__(self, part: Path, previous: str) -> tuple[str | None, str]:
         with tempfile.TemporaryDirectory() as tmp:
             mp3 = Path(tmp) / "part.mp3"
             try:
-                audio.to_mp3(part, mp3, run)
+                audio.to_mp3(part, mp3, self.inner.run)
             except ToolError as e:
                 raise BrokenPart(str(e)) from None
             if not mp3.exists() or mp3.stat().st_size == 0:
                 raise BrokenPart("audio vide")
-            if audio.stays_local(env):
-                text = audio.transcribe_local(mp3, hint, env, run)
-                return (text or None), text
-            return audio.transcribe_part(mp3, prompt, previous, env)
+            return self.inner(mp3, previous)
 
-    return transcribe
+
+def part_transcriber(
+    hint: str,
+    env: Mapping[str, str] = os.environ,
+    run: Run = run_tool,
+    post: audio.Post = audio.post_json,
+    warn: audio.Warn = lambda message: None,
+) -> PartTranscriber:
+    return PartTranscriber(audio.Transcriber(hint, env, run, post, warn))
 
 
 class Worker(threading.Thread):
@@ -209,6 +242,7 @@ class Worker(threading.Thread):
         super().__init__(daemon=True)
         self.session = session
         self.transcribe = transcribe
+        self.inner = transcribe.inner if isinstance(transcribe, PartTranscriber) else None
         self.notify = notify
         self.recording = recording
         self.run_tool = run
@@ -219,6 +253,11 @@ class Worker(threading.Thread):
         self.stop = threading.Event()  # leave at once, touching nothing (server shutdown)
         self.audio: Path | None = None
         self.trouble = ""  # why the last try failed; empty again once something goes through
+
+    @property
+    def rescuing(self) -> bool:
+        """The local Whisper is standing in for the online service right now."""
+        return self.inner is not None and self.inner.rescuing
 
     def run(self) -> None:
         while True:
@@ -247,7 +286,7 @@ class Worker(threading.Thread):
             self.trouble = ""
             if part not in self.session.pending(recording=self.recording.is_set()):
                 continue  # recording resumed into this part meanwhile: transcribe it again later
-            self.session.store(part, text, raw)
+            self.session.store(part, text, raw, mode=self.inner.mode if self.inner else "")
             self.notify("tranche transcrite")
         try:
             self.audio = self.session.assemble(self.run_tool)
