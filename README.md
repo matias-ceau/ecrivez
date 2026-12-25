@@ -60,7 +60,7 @@ Privé, hors de ce repo : `$ECRIVEZ_DATA`, par défaut `~/.local/share/ecrivez/`
 | `exemples/*.md` | Documents déjà rédigés, modèles de style |
 | `lexique.md` | Termes à reconnaître dans la transcription |
 | `regles.md` | Consignes de style retenues |
-| `sorties/` | Par date : `note.txt`, `source.txt`, `audio.flac` (`audio.webm` depuis un navigateur), `transcription.txt` |
+| `sorties/` | Par date : `note.txt`, `source.txt`, `audio.flac` (`audio.webm` depuis un navigateur), `transcription.txt`. Rien n'y est supprimé automatiquement ; une tranche audio indéchiffrable est gardée dans `illisible/` |
 
 ## Prérequis
 

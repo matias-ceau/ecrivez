@@ -23,6 +23,7 @@ from ecrivez.writer import Run, ToolError, run_tool
 
 PART_SECONDS = 120
 PARTS = "parts"
+UNREADABLE = "illisible"  # audio no tool could decode here: its only copy, so never deleted
 PART_SUFFIXES = (".flac", ".webm", ".ogg", ".m4a")
 TRANSCRIPT = "transcription.txt"
 MODES = "modes.json"
@@ -147,15 +148,17 @@ class Session:
     def assemble(self, run: Run = run_tool) -> Path:
         """Join the parts into one audio file, then drop them (only once all are transcribed).
 
+        Parts that could not be decoded are not in that file: they are set aside instead.
+
         Parts that all share a compressed format (a phone's webm) are joined as they are:
         decoding them to FLAC would make the file about ten times larger.
         """
-        parts = [
-            p
-            for p in self.parts()
-            if p.stat().st_size > 0
-            and p.with_suffix(".txt").read_text(encoding="utf-8").strip() != BROKEN_PART
-        ]
+        parts: list[Path] = []
+        unreadable: list[Path] = []
+        for p in self.parts():
+            if p.stat().st_size > 0:
+                text = p.with_suffix(".txt").read_text(encoding="utf-8").strip()
+                (unreadable if text == BROKEN_PART else parts).append(p)
         suffixes = {p.suffix for p in parts}
         dest = self.folder / "audio.flac"
         if parts:
@@ -179,6 +182,11 @@ class Session:
             if not dest.exists() or dest.stat().st_size == 0:
                 raise ToolError("ffmpeg", "assemblage de l'audio impossible")
         _write_atomic(self.folder / TRANSCRIPT, self.transcript() + "\n")
+        if unreadable:
+            aside = self.folder / UNREADABLE
+            aside.mkdir(exist_ok=True)
+            for p in unreadable:
+                p.rename(aside / p.name)
         for f in self.parts_dir.iterdir():
             f.unlink()
         self.parts_dir.rmdir()
