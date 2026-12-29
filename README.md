@@ -21,8 +21,16 @@ consultation. Si l'ordinateur s'arrête, on perd au plus quelques secondes ; la 
 interrompue est reprise (transcription puis assemblage) au lancement suivant. Une panne
 de réseau ne coupe pas l'enregistrement, la transcription réessaie seule.
 
-« Envoyer par mail » passe la note à la commande `ECRIVEZ_MAIL_COMMAND` (défaut
-`send_email.py`), appelée avec `-s <objet> -c <note>` ; l'objet ne contient que la date.
+« Envoyer par mail » envoie la note au destinataire affiché à côté du bouton : l'adresse
+habituelle, modifiable avant l'envoi. L'objet ne contient que la date. Le compte se règle une
+fois dans `mail.toml`, dans le dossier de données (créé avec un modèle commenté) :
+
+```toml
+host = "smtp.gmail.com"
+user = "moi@gmail.com"
+to = "moi@exemple.fr"                     # destinataire par défaut (sinon : user)
+password_command = "pass show mail/smtp"  # ou password = "..."
+```
 
 Le Python fourni par `uv` a un Tk sans polices modernes : installer avec celui du système,
 `uv tool install --python /usr/bin/python3 -e .` (paquet `tk`).
@@ -44,8 +52,7 @@ tailscale funnel --bg --https=8443 http://127.0.0.1:8377   # ou : adresse publiq
 
 Avec `ecrivez-web --auto`, la note est rédigée puis envoyée par mail dès que la séance
 est finie, sans rien toucher. Le menu « Mail » de la page choisit l'adresse : l'habituelle
-(celle de la commande de mail, ou `ECRIVEZ_MAIL_TO`), une de `ECRIVEZ_MAIL_CHOICES`
-(séparées par des virgules), une adresse tapée, ou pas de mail. La page se rouvre et enregistre même quand la maison est injoignable :
+(`to` dans `mail.toml`), une de ses `choices`, une adresse tapée, ou pas de mail. La page se rouvre et enregistre même quand la maison est injoignable :
 l'audio reste dans le téléphone et part à la prochaine ouverture de la page avec du réseau.
 
 Détails et cas limites : [spec](docs/superpowers/specs/2026-11-19-mobile.md).
@@ -60,6 +67,7 @@ Privé, hors de ce repo : `$ECRIVEZ_DATA`, par défaut `~/.local/share/ecrivez/`
 | `exemples/*.md` | Documents déjà rédigés, modèles de style |
 | `lexique.md` | Termes à reconnaître dans la transcription |
 | `regles.md` | Consignes de style retenues |
+| `mail.toml` | Compte d'envoi et destinataire par défaut |
 | `sorties/` | Par date : `note.txt`, `source.txt`, `audio.flac` (`audio.webm` depuis un navigateur), `transcription.txt`. L'audio et les notes sont gardés sans limite de durée. Les tranches provisoires sont retirées une fois réunies dans l'audio final ; une tranche indéchiffrable est gardée dans `illisible/` |
 
 ## Prérequis
@@ -76,7 +84,7 @@ ecrivez traite des consultations. Voici où va chaque donnée :
 | Transcription locale | la machine | Rien ne sort (`ECRIVEZ_TRANSCRIBER=local`). |
 | Rédaction par défaut | `claude -p` | La transcription part chez Anthropic, aux conditions de l'abonnement : ecrivez ne peut pas y imposer la non-conservation. |
 | Rédaction en ligne | OpenRouter (`ECRIVEZ_DRAFT_MODEL`) | Même exigence que la transcription en ligne. |
-| Envoi par mail | la commande de mail | La note part en clair par le service de mail choisi. |
+| Envoi par mail | le serveur SMTP de `mail.toml` | La note part en clair par le service de mail choisi. |
 | Fichiers | `$ECRIVEZ_DATA` | Audio, transcriptions et notes restent là, non chiffrés par ecrivez, jusqu'à leur suppression à la main. |
 
 La non-conservation est un engagement des fournisseurs, pas une preuve, et ne vaut pas

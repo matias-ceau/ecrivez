@@ -66,6 +66,7 @@ class Kit:
             auto=self.auto,
             can_mail=lambda: self.can_mail,
             addresses=lambda: self.addresses,
+            default_address=lambda: "moi@example.org",
             clock=self.clock,
             retry=0,
             poll=0.01,
@@ -497,7 +498,7 @@ def test_a_failed_automatic_draft_is_tried_again_later(kit):
 
 def test_a_failed_automatic_mail_keeps_the_note_and_is_tried_again(kit):
     kit.automatic()
-    kit.mail_error = ToolError("send_email.py", "SMTP")
+    kit.mail_error = ToolError("mail", "SMTP")
     sid = record(kit, [(0, 0, b"ab")])
     kit.studio.finish(sid)
     kit.studio.settle(sid)
@@ -540,7 +541,7 @@ def test_a_recording_with_nothing_audible_gets_no_automatic_note(kit):
 
 def test_mailing_by_hand_first_prevents_a_second_automatic_mail(kit):
     kit.automatic()
-    kit.mail_error = ToolError("send_email.py", "SMTP")
+    kit.mail_error = ToolError("mail", "SMTP")
     sid = record(kit, [(0, 0, b"ab")])
     kit.studio.finish(sid)
     kit.studio.settle(sid)

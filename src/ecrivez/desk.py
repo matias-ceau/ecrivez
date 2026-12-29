@@ -15,6 +15,7 @@ SEEDS = {
     "trames/tca.md": "trames/tca.md",
     "trames/psy.md": "trames/psy.md",
     "regles.md": "regles.md",
+    "mail.toml": "mail.toml",
 }
 
 
@@ -111,8 +112,12 @@ class Desk:
         _append_new(self.root / "regles.md", rules)
 
 
+def data_root(env: Mapping[str, str] = os.environ) -> Path:
+    return Path(env.get("ECRIVEZ_DATA") or DEFAULT_ROOT).expanduser()
+
+
 def open_desk(env: Mapping[str, str] = os.environ) -> Desk:
-    root = Path(env.get("ECRIVEZ_DATA") or DEFAULT_ROOT).expanduser()
+    root = data_root(env)
     for sub in ("trames", "exemples", "sorties"):
         (root / sub).mkdir(parents=True, exist_ok=True)
     seeds = resources.files("ecrivez") / "resources"

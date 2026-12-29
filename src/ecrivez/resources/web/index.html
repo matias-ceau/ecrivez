@@ -282,12 +282,12 @@ async function refresh() {
     const today = await api("GET", "/api/seances");
     partSeconds = today.duree_tranche;
     localStorage.setItem("trames", JSON.stringify(
-      {trames: today.trames, trame: today.trame, adresses: today.adresses}));
+      {trames: today.trames, trame: today.trame, adresses: today.adresses, adresse: today.adresse}));
     canMail = today.mail !== false;
     if (!canMail) $("mail").textContent = "Partager";
     $("to-row").hidden = $("to-hint").hidden = !canMail;
     fillTemplates(today);
-    fillAddresses(today.adresses);
+    fillAddresses(today.adresses, today.adresse);
     fillSessions(today.seances);
     if (sid) {
       try { state = await api("GET", `/api/seances/${sid}`); }
@@ -309,12 +309,14 @@ function fillTemplates(today) {
 $("template").onchange = () => localStorage.setItem("trame", $("template").value);
 
 let offered = null;                       // the addresses the menu was built with
-function fillAddresses(addresses) {
-  const listed = JSON.stringify(addresses || []);
+let usualAddress = "";                    // where "" goes, shown so nobody has to guess
+function fillAddresses(addresses, usual) {
+  usualAddress = usual || "";
+  const listed = JSON.stringify([usualAddress, addresses || []]);
   if (listed === offered) return;
   offered = listed;
   const select = $("to");
-  select.replaceChildren(new Option("adresse habituelle", ""),
+  select.replaceChildren(new Option(usualAddress || "adresse habituelle", ""),
                          ...(addresses || []).map(a => new Option(a, a)),
                          new Option("autre…", "autre"), new Option("pas de mail", "aucun"));
   const saved = localStorage.getItem("mail") || "";
@@ -335,7 +337,7 @@ $("to-other").oninput = () => { localStorage.setItem("mail_autre", $("to-other")
 try {
   const kept = JSON.parse(localStorage.getItem("trames"));
   fillTemplates(kept);
-  fillAddresses(kept.adresses);
+  fillAddresses(kept.adresses, kept.adresse);
 } catch (e) { /* first visit */ }
 
 function fillSessions(sessions) {
@@ -381,7 +383,7 @@ function render() {
       ? `Transcription bloquée, nouvel essai tout seul. L'audio est gardé. Raison : ${s.panne}`
       : "Transcription" + progress;
     else if (s.etat === "terminee") {
-      if (s.envoye) text = `Note envoyée par mail à ${s.envoye} (${s.envoye_a || "adresse habituelle"}).`;
+      if (s.envoye) text = `Note envoyée par mail à ${s.envoye} (${s.envoye_a || usualAddress || "adresse habituelle"}).`;
       else if (s.note) text = s.auto ? "Note prête, envoi par mail en cours…" : "Note prête.";
       else text = s.auto ? "Transcription terminée, la note arrive toute seule…" : "Transcription terminée.";
     }

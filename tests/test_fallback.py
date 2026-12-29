@@ -80,6 +80,7 @@ def studio_of(tmp_path: Path, env: dict[str, str], account: Account, tools: Tool
         send=lambda note, *, to=None: None,
         can_mail=lambda: False,
         addresses=list,
+        default_address=str,
         auto=True,
         retry=0,
         poll=0.01,
