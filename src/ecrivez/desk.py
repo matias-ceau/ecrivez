@@ -14,6 +14,7 @@ DEFAULT_ROOT = "~/.local/share/ecrivez"
 SEEDS = {
     "trames/tca.md": "trames/tca.md",
     "trames/psy.md": "trames/psy.md",
+    "trames/premiere-tca.md": "trames/premiere-tca.md",
     "regles.md": "regles.md",
     "mail.toml": "mail.toml",
 }

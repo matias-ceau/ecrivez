@@ -9,9 +9,11 @@ import threading
 import time
 import tkinter as tk
 from collections.abc import Mapping
-from tkinter import messagebox, ttk
+from dataclasses import dataclass, field
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
 
-from ecrivez import audio, live, mail, numbers, writer
+from ecrivez import audio, documents, live, mail, numbers, writer
 from ecrivez.cli import _current_template, copy_to_clipboard
 from ecrivez.desk import Desk, open_desk
 from ecrivez.writer import ToolError
@@ -22,6 +24,30 @@ BG = "#100F0F"
 FIELD = "#282726"
 FG = "#CECDC3"
 ACCENT = "#4385BE"
+
+
+@dataclass
+class Slot:
+    """Documents of one consultation, possibly read before its recording starts."""
+
+    folder: Path | None = None
+    waiting: list[tuple[Path, str]] = field(default_factory=list)
+    reading: int = 0
+
+    def add(self, original: Path, text: str) -> None:
+        if self.folder:
+            documents.add(self.folder, original, text)
+        else:
+            self.waiting.append((original, text))
+
+    def bind(self, folder: Path) -> None:
+        self.folder = folder
+        for original, text in self.waiting:
+            documents.add(folder, original, text)
+        self.waiting.clear()
+
+    def names(self) -> list[str]:
+        return documents.names(self.folder) if self.folder else [p.name for p, _ in self.waiting]
 
 
 class App:
@@ -37,6 +63,9 @@ class App:
         self.started = 0.0
         self.drafting = False
         self.source = ""  # what the note on screen was drafted from
+        self.slot = Slot()  # documents of the consultation on screen
+        self.upcoming = Slot()  # documents for the next recording
+        self.read: queue.Queue[tuple[Slot, Path, str, str]] = queue.Queue()
 
         root.title("Ecrivez")
         root.geometry("760x680")
@@ -62,6 +91,7 @@ class App:
         self.status = ttk.Label(root, text="Prêt.", padding=(10, 0), wraplength=720)
         self.status.pack(fill="x")
 
+        docs_row = ttk.Frame(root, padding=(10, 4))
         bottom = ttk.Frame(root, padding=10)
         bottom.pack(side="bottom", fill="x")  # packed first: never squeezed out
         self.draft_button = ttk.Button(bottom, text="Rédiger la note", command=self.draft)
@@ -80,6 +110,12 @@ class App:
         ttk.Combobox(to_row, textvariable=self.recipient, values=offered).pack(
             side="left", fill="x", expand=True
         )
+
+        docs_row.pack(side="bottom", fill="x")
+        ttk.Button(docs_row, text="Joindre un document", command=self.join).pack(side="left")
+        ttk.Button(docs_row, text="Retirer", command=self.unjoin).pack(side="left", padx=6)
+        self.joined = ttk.Label(docs_row, text="Aucun document.", wraplength=460)
+        self.joined.pack(side="left", fill="x", expand=True)
 
         self.doubts = tk.Label(
             root, fg=RED, background=BG, justify="left", anchor="w", wraplength=720, padx=10
@@ -125,6 +161,9 @@ class App:
             messagebox.showerror("Micro", str(e))
             return
         self.session, self.recorder = session, recorder
+        self.slot, self.upcoming = self.upcoming, Slot()
+        self.slot.bind(session.folder)
+        self.show_documents()
         self.recording = threading.Event()
         self.recording.set()
         self.started = time.monotonic()
@@ -150,11 +189,72 @@ class App:
             self._worker(session, threading.Event())
         if sessions:
             self.session = sessions[-1]
+            self.slot = Slot(self.session.folder)
+            self.show_documents()
             self.show_transcript()
             self.set_status(
                 f"Séance interrompue retrouvée ({self.session.folder.name}) : "
                 "fin de la transcription en cours, rien n'est perdu."
             )
+
+    # -- documents ---------------------------------------------------------------------
+
+    def join(self) -> None:
+        kinds = [("Documents", "*.pdf *.PDF *.jpg *.jpeg *.png *.txt *.md")]
+        chosen = filedialog.askopenfilenames(title="Documents du patient", filetypes=kinds)
+        if not chosen:
+            return
+        slot = self.slot if self.recording.is_set() else self.upcoming
+        if self.session is not None and not self.recording.is_set():
+            here = messagebox.askyesnocancel(
+                "Ecrivez",
+                "Joindre à la consultation affichée ?\n\n"
+                "Oui : la consultation affichée.\nNon : la prochaine (nouveau patient).",
+            )
+            if here is None:
+                return
+            slot = self.slot if here else self.upcoming
+        self.set_status("Lecture des documents…")
+        for name in chosen:
+            self.read_document(slot, Path(name))
+
+    def read_document(self, slot: Slot, path: Path) -> None:
+        slot.reading += 1
+
+        def work() -> None:
+            try:
+                self.read.put((slot, path, documents.extract(path, self.env), ""))
+            except (ToolError, OSError) as e:
+                self.read.put((slot, path, "", str(e)))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def take_document(self, slot: Slot, path: Path, text: str, error: str) -> None:
+        slot.reading -= 1
+        if error:
+            messagebox.showerror("Document non joint", error)
+            return
+        slot.add(path, text)
+        self.set_status(f"{path.name} lu ({len(text.split())} mots).")
+        self.show_documents()
+
+    def unjoin(self) -> None:
+        slot = self.upcoming if self.upcoming.names() else self.slot
+        if slot.names() and messagebox.askyesno(
+            "Ecrivez", f"Retirer : {', '.join(slot.names())} ?"
+        ):
+            slot.waiting.clear()
+            if slot.folder:
+                documents.remove_all(slot.folder)
+            self.show_documents()
+
+    def show_documents(self) -> None:
+        lines = []
+        if names := self.slot.names():
+            lines.append(f"Joints : {', '.join(names)}")
+        if names := self.upcoming.names():
+            lines.append(f"Pour la prochaine consultation : {', '.join(names)}")
+        self.joined.config(text="\n".join(lines) or "Aucun document.")
 
     # -- display -----------------------------------------------------------------------
 
@@ -178,6 +278,8 @@ class App:
                     self.recorder.start()
                 except ToolError as e:
                     self.set_status(f"Micro perdu ({e}). Nouvel essai dans un instant.")
+        while not self.read.empty():
+            self.take_document(*self.read.get_nowait())
         while True:
             try:
                 session, kind, message = self.events.get_nowait()
@@ -232,12 +334,16 @@ class App:
         if self.recording.is_set():
             messagebox.showinfo("Ecrivez", "Arrête l'enregistrement avant de rédiger.")
             return
+        if self.slot.reading:
+            messagebox.showinfo("Ecrivez", "Un document est encore en cours de lecture.")
+            return
         source = self.transcript.get("1.0", "end").strip()
         if not source:
             messagebox.showinfo("Ecrivez", "La transcription est vide (ou pas encore prête).")
             return
         template = None if self.template.get() == FREE else self.template.get()
         folder = self.session.folder
+        source = documents.with_documents(source, folder)
         self.drafting = True
         self.source = source
         self.draft_button.config(state="disabled")

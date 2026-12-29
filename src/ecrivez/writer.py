@@ -69,6 +69,20 @@ cliniques sont conservés.
 - Réponds uniquement par le document, sans introduction ni commentaire.
 """
 
+DOCUMENTS_HEADING = "=== DOCUMENTS JOINTS ==="
+WITH_DOCUMENTS = """\
+La source comporte, après la ligne « === DOCUMENTS JOINTS === », des documents sur le patient \
+(courriers, comptes rendus, résultats). Ils font partie de la source.
+- Sers-t'en pour comprendre la consultation : noms propres, médicaments, posologies et termes \
+mal transcrits s'écrivent comme dans les documents.
+- Intègre leurs informations dans les rubriques correspondantes, avec leur origine et leur date \
+entre parenthèses (exemple : « (courrier du Dr X, 03/2025) »).
+- Ne présente pas comme actuel ce qu'un document rapporte du passé (poids, traitement, examen).
+- Si la consultation et un document se contredisent, écris les deux et signale la divergence.
+- N'attribue pas au médecin les conclusions d'un document : elles restent celles de son auteur.
+- Si un document semble concerner une autre personne, ne l'utilise pas et dis-le en première ligne.
+"""
+
 WITH_TEMPLATE = (
     "Remplis la trame ci-dessous en conservant ses intitulés, dans l'ordre.\n\n=== TRAME ===\n{}\n"
 )
@@ -84,8 +98,12 @@ N'écris aucune entrée si la remarque ne vaut que pour ce document.
 """
 
 
-def _system(desk: Desk, template: str | None, revising: bool = False) -> str:
+def _system(
+    desk: Desk, template: str | None, revising: bool = False, documents: bool = False
+) -> str:
     parts = [BASE]
+    if documents:
+        parts.append(WITH_DOCUMENTS)
     parts.append(WITH_TEMPLATE.format(desk.template(template).strip()) if template else FREE)
     if rules := desk.rules().strip():
         parts.append(f"=== CONSIGNES DU MÉDECIN ===\n{rules}\n")
@@ -145,7 +163,8 @@ def draft(
     env: Mapping[str, str] = os.environ,
     post: Post | None = None,
 ) -> str:
-    return _ask(_system(desk, template), source, run, env, post).strip()
+    system = _system(desk, template, documents=DOCUMENTS_HEADING in source)
+    return _ask(system, source, run, env, post).strip()
 
 
 def parse_revision(text: str) -> Revision:
@@ -176,5 +195,6 @@ def revise(
         f"=== SOURCE ===\n{last.source}\n\n=== TON DOCUMENT ===\n{last.note}\n\n"
         f"=== REMARQUE DU MÉDECIN ===\n{remark}\n"
     )
-    system = _system(desk, last.template, revising=True)
+    documents = DOCUMENTS_HEADING in last.source
+    system = _system(desk, last.template, revising=True, documents=documents)
     return parse_revision(_ask(system, content, run, env, post))
