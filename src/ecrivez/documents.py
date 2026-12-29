@@ -13,6 +13,7 @@ from ecrivez import audio
 from ecrivez.writer import DOCUMENTS_HEADING, Post, Run, ToolError, run_tool
 
 FOLDER = "documents"
+PENDING = "prochaine"  # in the data folder: joined before the recording starts
 IMAGES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
 TEXTS = {".txt", ".md"}
 ONLINE = "lecture du document"
@@ -92,7 +93,7 @@ def extract(
 def add(folder: Path, original: Path, text: str) -> str:
     """Keep a copy of the document and its text in the session; returns the name used."""
     target = folder / FOLDER
-    target.mkdir(exist_ok=True)
+    target.mkdir(parents=True, exist_ok=True)
     name, n = original.name, 1
     while (target / f"{name}.extrait").exists():
         n += 1
@@ -110,6 +111,12 @@ def remove_all(folder: Path) -> None:
     """Only the session's copies: the originals are never touched."""
     if (folder / FOLDER).exists():
         shutil.rmtree(folder / FOLDER)
+
+
+def move(source: Path, session: Path) -> None:
+    """Hand the waiting documents to a session that has none yet."""
+    if (source / FOLDER).exists() and not (session / FOLDER).exists():
+        shutil.move(source / FOLDER, session / FOLDER)
 
 
 def with_documents(source: str, folder: Path) -> str:

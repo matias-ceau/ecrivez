@@ -9,7 +9,7 @@ import threading
 import time
 import tkinter as tk
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -28,26 +28,20 @@ ACCENT = "#4385BE"
 
 @dataclass
 class Slot:
-    """Documents of one consultation, possibly read before its recording starts."""
+    """Documents of one consultation; before its recording starts they wait in `PENDING`."""
 
-    folder: Path | None = None
-    waiting: list[tuple[Path, str]] = field(default_factory=list)
+    folder: Path
     reading: int = 0
 
     def add(self, original: Path, text: str) -> None:
-        if self.folder:
-            documents.add(self.folder, original, text)
-        else:
-            self.waiting.append((original, text))
+        documents.add(self.folder, original, text)
 
-    def bind(self, folder: Path) -> None:
-        self.folder = folder
-        for original, text in self.waiting:
-            documents.add(folder, original, text)
-        self.waiting.clear()
+    def bind(self, session: Path) -> None:
+        documents.move(self.folder, session)
+        self.folder = session
 
     def names(self) -> list[str]:
-        return documents.names(self.folder) if self.folder else [p.name for p, _ in self.waiting]
+        return documents.names(self.folder)
 
 
 class App:
@@ -63,8 +57,9 @@ class App:
         self.started = 0.0
         self.drafting = False
         self.source = ""  # what the note on screen was drafted from
-        self.slot = Slot()  # documents of the consultation on screen
-        self.upcoming = Slot()  # documents for the next recording
+        pending = desk.root / documents.PENDING
+        self.slot = Slot(pending)  # documents of the consultation on screen
+        self.upcoming = Slot(pending)  # documents for the next recording
         self.read: queue.Queue[tuple[Slot, Path, str, str]] = queue.Queue()
 
         root.title("Ecrivez")
@@ -130,6 +125,7 @@ class App:
         panes.add(frame_n, weight=2)
 
         self.resume()
+        self.show_documents()
         root.after(300, self.tick)
 
     # -- recording ---------------------------------------------------------------------
@@ -161,7 +157,7 @@ class App:
             messagebox.showerror("Micro", str(e))
             return
         self.session, self.recorder = session, recorder
-        self.slot, self.upcoming = self.upcoming, Slot()
+        self.slot, self.upcoming = self.upcoming, Slot(self.desk.root / documents.PENDING)
         self.slot.bind(session.folder)
         self.show_documents()
         self.recording = threading.Event()
@@ -243,14 +239,13 @@ class App:
         if slot.names() and messagebox.askyesno(
             "Ecrivez", f"Retirer : {', '.join(slot.names())} ?"
         ):
-            slot.waiting.clear()
-            if slot.folder:
-                documents.remove_all(slot.folder)
+            documents.remove_all(slot.folder)
             self.show_documents()
 
     def show_documents(self) -> None:
         lines = []
-        if names := self.slot.names():
+        # Before any session is on screen, both slots are the waiting one.
+        if self.slot.folder != self.upcoming.folder and (names := self.slot.names()):
             lines.append(f"Joints : {', '.join(names)}")
         if names := self.upcoming.names():
             lines.append(f"Pour la prochaine consultation : {', '.join(names)}")

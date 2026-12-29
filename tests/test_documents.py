@@ -70,3 +70,17 @@ def test_the_writer_is_told_how_to_use_documents_only_when_there_are_some(tmp_pa
     writer.draft(desk, "dit", "premiere-tca", run, {})
     writer.draft(desk, f"dit\n\n{writer.DOCUMENTS_HEADING}\nx", "premiere-tca", run, {})
     assert "se contredisent" not in systems[0] and "se contredisent" in systems[1]
+
+
+def test_waiting_documents_survive_a_restart_and_go_to_one_session_only(tmp_path):
+    letter = tmp_path / "courrier.txt"
+    letter.write_text("x", encoding="utf-8")
+    pending, first, second = tmp_path / documents.PENDING, tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    documents.add(pending, letter, "x")
+    assert documents.names(pending) == ["courrier.txt"]
+    documents.move(pending, first)
+    documents.move(pending, second)
+    assert documents.names(first) == ["courrier.txt"]
+    assert documents.names(pending) == documents.names(second) == []
