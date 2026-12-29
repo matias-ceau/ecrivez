@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Breaking:** notes are mailed by ecrivez itself over SMTP, configured in `mail.toml` in the
+  data folder. No external `send_email.py` is needed, and `ECRIVEZ_MAIL_COMMAND` is gone.
+- The window has a recipient field, filled with the default address.
+- The window and the phone page show the default address.
+
 ## 0.2.0 (2026-12-25)
 
 - Audio that cannot be decoded is kept in the session's `illisible/` folder. It used to be deleted

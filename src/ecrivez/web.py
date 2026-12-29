@@ -130,6 +130,7 @@ class Studio:
         send: Send = mail.send,
         can_mail: Callable[[], bool] = mail.available,
         addresses: Callable[[], list[str]] = mail.choices,
+        default_address: Callable[[], str] = mail.default_recipient,
         auto: bool = False,
         clock: Callable[[], float] = time.time,
         part_seconds: int = live.PART_SECONDS,
@@ -145,6 +146,7 @@ class Studio:
         self.send = send
         self.can_mail = can_mail
         self.addresses = addresses
+        self.default_address = default_address
         self.auto = auto
         self.clock = clock
         self.part_seconds = part_seconds
@@ -502,6 +504,7 @@ class Studio:
             "duree_tranche": self.part_seconds,
             "mail": self.can_mail(),
             "adresses": self.addresses(),
+            "adresse": self.default_address(),
             "auto": self.auto,
         }
 
@@ -560,7 +563,7 @@ class Studio:
 
     @staticmethod
     def _to(meta: dict[str, Any]) -> str | None:
-        """The address wished for this session; None is the mail command's usual one."""
+        """The address wished for this session; None is the default one."""
         wished = meta.get("destinataire")
         return wished if wished and wished != NO_MAIL else None
 

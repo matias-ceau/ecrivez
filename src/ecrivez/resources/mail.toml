@@ -1,0 +1,10 @@
+# Envoi des notes par mail. Retirer les « # » et remplir.
+# host = "smtp.gmail.com"
+# port = 465                      # 465 (TLS) ou 587 (STARTTLS)
+# user = "moi@gmail.com"          # compte expéditeur
+# to = "moi@exemple.fr"           # destinataire par défaut (sinon : user)
+# choices = ["service@exemple.fr"]  # autres adresses proposées
+#
+# Un des deux. Gmail demande un « mot de passe d'application ».
+# password_command = "pass show mail/smtp"   # la première ligne est utilisée
+# password = "..."                            # en clair : garder ce fichier privé

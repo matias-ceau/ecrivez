@@ -71,6 +71,16 @@ class App:
         self.mail_button.pack(side="left")
         ttk.Button(bottom, text="Ouvrir le dossier", command=self.open_folder).pack(side="right")
 
+        to_row = ttk.Frame(root, padding=(10, 0))
+        to_row.pack(side="bottom", fill="x")
+        ttk.Label(to_row, text="Destinataire :").pack(side="left", padx=(0, 4))
+        usual = mail.default_recipient(env)
+        self.recipient = tk.StringVar(value=usual)
+        offered = [a for a in dict.fromkeys([usual, *mail.choices(env)]) if a]
+        ttk.Combobox(to_row, textvariable=self.recipient, values=offered).pack(
+            side="left", fill="x", expand=True
+        )
+
         self.doubts = tk.Label(
             root, fg=RED, background=BG, justify="left", anchor="w", wraplength=720, padx=10
         )
@@ -122,6 +132,8 @@ class App:
         self.transcript.delete("1.0", "end")
         self.note.delete("1.0", "end")
         self.doubts.config(text="")
+        # A new consultation never inherits the address typed for the previous one.
+        self.recipient.set(mail.default_recipient(self.env))
         self.button.config(text="■  Arrêter", fg=FG)
         self.set_status(f"Enregistrement… (dossier {session.folder})")
 
@@ -255,6 +267,10 @@ class App:
         if not text:
             self.set_status("Pas de note à envoyer.")
             return
+        to = self.recipient.get().strip()
+        if to and not mail.valid(to):
+            self.set_status(f"Adresse invalide : {to}")
+            return
         if self.source:
             text = numbers.with_warning(text, self.source)
         self.mail_button.config(state="disabled")
@@ -262,8 +278,9 @@ class App:
 
         def work() -> None:
             try:
-                mail.send(text, self.env)
-                self.events.put((None, "mail", "Note envoyée par mail."))
+                mail.send(text, self.env, to=to or None)
+                sent_to = to or mail.default_recipient(self.env)
+                self.events.put((None, "mail", f"Note envoyée à {sent_to}."))
             except ToolError as e:
                 self.events.put((None, "mail", f"Envoi impossible : {e}"))
 
@@ -331,7 +348,7 @@ def apply_palette(root: tk.Tk) -> None:
         lightcolor=FIELD, darkcolor=FIELD,
     )  # fmt: skip
     style.map("TScrollbar", background=[("active", "#403E3C")])
-    style.configure("TCombobox", arrowcolor=FG, lightcolor=FIELD, darkcolor=FIELD)
+    style.configure("TCombobox", arrowcolor=FG, insertcolor=FG, lightcolor=FIELD, darkcolor=FIELD)
     style.configure("TLabelframe.Label", background=BG, foreground="#878580")
     style.map(
         "TCombobox",
