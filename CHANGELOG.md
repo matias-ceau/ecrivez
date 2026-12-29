@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Documents (PDF, image, text) can be joined to a consultation in the window. Their pages are
+  read by an online model that keeps nothing, and the text is used to draft the note.
+- New `premiere-tca` template for a first eating-disorder consultation.
 - **Breaking:** notes are mailed by ecrivez itself over SMTP, configured in `mail.toml` in the
   data folder. No external `send_email.py` is needed, and `ECRIVEZ_MAIL_COMMAND` is gone.
 - The window has a recipient field, filled with the default address.

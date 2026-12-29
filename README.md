@@ -35,6 +35,13 @@ password_command = "pass show mail/smtp"  # ou password = "..."
 Le Python fourni par `uv` a un Tk sans polices modernes : installer avec celui du système,
 `uv tool install --python /usr/bin/python3 -e .` (paquet `tk`).
 
+« Joindre un document » (PDF, image, texte) ajoute un courrier ou des résultats à la
+consultation : chaque page est lue par un modèle en ligne (OpenRouter,
+`ECRIVEZ_DOCUMENT_MODEL`, défaut `anthropic/claude-sonnet-5.6`), puis le texte est donné au
+rédacteur avec la transcription. La trame `premiere-tca`
+est faite pour une première consultation. Les documents, avec l'identité du patient,
+quittent donc la machine dès qu'on les joint. La page téléphone ne permet pas encore d'en joindre.
+
 ## Téléphone (`ecrivez-web`)
 
 Une page web privée, installable sur l'écran d'accueil du téléphone : enregistrer (l'audio
@@ -73,6 +80,7 @@ Privé, hors de ce repo : `$ECRIVEZ_DATA`, par défaut `~/.local/share/ecrivez/`
 ## Prérequis
 
 `claude` (Claude Code, connecté à un abonnement), `ffmpeg`, `pw-record` (PipeWire), `wl-copy`.
+Pour les documents joints : `pdftoppm` (poppler) et une clé OpenRouter.
 
 ## Confidentialité
 
@@ -82,6 +90,7 @@ ecrivez traite des consultations. Voici où va chaque donnée :
 |---|---|---|
 | Transcription en ligne | OpenRouter, puis le fournisseur du modèle | Chaque requête exige un fournisseur qui ne conserve rien et ne s'entraîne pas sur les données (`zdr`, `data_collection: deny`). S'il n'y en a aucun, la requête échoue et l'audio reste sur la machine. |
 | Transcription locale | la machine | Rien ne sort (`ECRIVEZ_TRANSCRIBER=local`). |
+| Lecture des documents joints | OpenRouter, puis le fournisseur du modèle | Même exigence que la transcription en ligne. Aucun plugin d'extraction tiers. |
 | Rédaction par défaut | `claude -p` | La transcription part chez Anthropic, aux conditions de l'abonnement : ecrivez ne peut pas y imposer la non-conservation. |
 | Rédaction en ligne | OpenRouter (`ECRIVEZ_DRAFT_MODEL`) | Même exigence que la transcription en ligne. |
 | Envoi par mail | le serveur SMTP de `mail.toml` | La note part en clair par le service de mail choisi. |

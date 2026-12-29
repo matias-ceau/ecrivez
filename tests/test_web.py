@@ -412,7 +412,7 @@ def test_todays_sessions_templates_and_part_length_are_listed(kit):
         done: "terminee",
         live_one: "enregistrement",
     }
-    assert today["trames"] == ["psy", "tca"]
+    assert today["trames"] == ["premiere-tca", "psy", "tca"]
     assert today["duree_tranche"] == live.PART_SECONDS
 
 

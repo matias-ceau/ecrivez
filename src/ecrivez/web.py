@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any, Protocol
 from urllib.parse import parse_qs, urlsplit
 
-from ecrivez import audio, live, mail, numbers, writer
+from ecrivez import audio, documents, live, mail, numbers, writer
 from ecrivez.cli import _current_template
 from ecrivez.desk import Desk, UnknownTemplate, open_desk
 from ecrivez.writer import Run, ToolError, run_tool
@@ -536,6 +536,7 @@ class Studio:
         source = heard or text
         if heard and text:
             source = f"{TRANSCRIPT_HEADING}\n{heard}\n\n{TEXT_HEADING}\n{text}"
+        source = documents.with_documents(source, folder)
         running.drafting = True
         meta.pop("erreur", None)
         self._store(folder, meta)
